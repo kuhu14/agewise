@@ -6,8 +6,8 @@ Population figures come from the World Bank and refresh automatically every mont
 
 ## What the dashboard shows
 
-- Total likely buyers, in India and abroad
-- Likely buyers outside India, ranked by country
+- Total likely customers, in India and abroad
+- Likely customers outside India, ranked by country
 - A breakdown by age group for the selected country
 - How the number of women aged 30–64 has changed since 2000
 - The assumptions behind every estimate
@@ -18,14 +18,14 @@ Population figures come from the World Bank and refresh automatically every mont
 For each country and 5-year age group:
 
 ```
-likely buyers = women in the target group × likelihood for that age group × wear factor
+likely customers = women in the target group × likelihood for that age group × uptake factor
 ```
 
 - **Women in the target group.** In India this is every woman in the age group. Elsewhere it is women of Indian origin, estimated from the size of the diaspora and its share of women.
 - **Likelihood by age** ([site/data/age_likelihood.json](site/data/age_likelihood.json)) is the share of women in each age group who wear petticoats. It is 0% under 15, rises through the twenties, and peaks at 75% between 45 and 69.
-- **Wear factor** ([site/data/country_factors.json](site/data/country_factors.json)) scales the likelihood down outside India, where sarees are worn less often. The same file also holds the diaspora sizes and a wedding score for each country.
+- **Uptake factor** ([site/data/country_factors.json](site/data/country_factors.json)) scales the likelihood down outside India, where sarees are worn less often. The same file also holds the diaspora sizes and a wedding score for each country.
 
-The likelihood figures, wear factors and diaspora sizes are illustrative and should be checked before they are used for real decisions. You can tune them by editing the two JSON files.
+The likelihood figures, uptake factors and diaspora sizes are illustrative and should be checked before they are used for real decisions. You can tune them by editing the two JSON files.
 
 ## Data source
 
@@ -37,7 +37,7 @@ Female population by age group: [World Bank Open Data](https://data.worldbank.or
 site/
   index.html                 the dashboard (a single page, charts drawn with D3)
   data/age_likelihood.json   likelihood by age group
-  data/country_factors.json  diaspora sizes, wedding scores and wear factors
+  data/country_factors.json  diaspora sizes, wedding scores and uptake factors
   data/women_by_age.json     female population by country, year and age group (World Bank)
 worker/                      AI chat proxy that asks Claude
   src/chat.js                shared core: checks, limits, the call to Claude

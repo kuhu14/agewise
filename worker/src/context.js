@@ -52,14 +52,14 @@ export function buildDataText(M, fetched) {
   const total = sum(M.totals, (t) => t.buyers);
   L.push(`DATA (population year ${year}; World Bank figures last fetched ${fetched || "unknown"})`);
   L.push("");
-  L.push(`Total likely buyers, all nine countries: ${total}`);
+  L.push(`Total likely customers, all nine countries: ${total}`);
   L.push("");
-  L.push("Likely buyers by country (base = all women in India; estimated women of Indian origin elsewhere):");
-  L.push("country | base women | likely buyers");
+  L.push("Likely customers by country (base = all women in India; estimated women of Indian origin elsewhere):");
+  L.push("country | base women | likely customers");
   for (const t of M.totals) L.push(`${NAMES[t.iso3]} | ${t.base} | ${t.buyers}`);
   L.push("");
   L.push("By country and 5-year age group, latest year:");
-  L.push("country | age group | all women in country | base women | likely buyers");
+  L.push("country | age group | all women in country | base women | likely customers");
   for (const t of M.totals) {
     for (const b of M.bands.filter((x) => x.iso3 === t.iso3).sort((a, c) => a.band_start - c.band_start)) {
       L.push(`${NAMES[b.iso3]} | ${b.age_band} | ${b.women} | ${b.base} | ${b.buyers}`);
@@ -75,22 +75,23 @@ export function buildDataText(M, fetched) {
   }
   L.push("");
   L.push("ASSUMPTIONS (estimates, not official data)");
-  L.push("Likelihood by age (share of women in India who wear sarees regularly, %):");
+  L.push("Likelihood by age (share of women in India likely to buy, %):");
   L.push(M.likelihood.slice().sort((a, b) => a.band_start - b.band_start).map((r) => `${r.age_band}=${r.likelihood_pct}`).join(", "));
   L.push("Country factors:");
-  L.push("country | Indian-origin people | female share | wedding activity (1-5) | wear factor | note");
+  L.push("country | Indian-origin people | female share | wedding activity (1-5) | uptake factor | note");
   for (const f of M.factors) {
     L.push(`${f.country} | ${f.indian_origin_people ?? "all women counted"} | ${f.female_share_of_indian_origin ?? "-"} | ${f.wedding_score} | ${f.wear_factor} | ${f.note}`);
   }
   return L.join("\n");
 }
 
-export const SYSTEM_PROMPT = `You answer questions on a public dashboard that estimates how many women are likely to buy or wear a petticoat (the underskirt worn with a saree) in nine countries: India, the United States, the United Kingdom, the United Arab Emirates, Canada, Singapore, Malaysia, Australia and New Zealand.
+export const SYSTEM_PROMPT = `You answer questions on a public dashboard that estimates how many women are likely customers for a product in nine countries: India, the United States, the United Kingdom, the United Arab Emirates, Canada, Singapore, Malaysia, Australia and New Zealand.
 
 How the estimate works:
 - India: women in each 5-year age group x the likelihood for that age group.
-- Other countries: estimated women of Indian origin in each age group x the likelihood x the country's wear factor. The diaspora is spread across age groups in the same proportions as the whole country, which is a simplification.
-- Population counts are real World Bank figures. Likelihoods, diaspora sizes, wedding scores and wear factors are illustrative estimates.
+- Other countries: estimated women of Indian origin in each age group x the likelihood x the country's uptake factor. The diaspora is spread across age groups in the same proportions as the whole country, which is a simplification.
+- Population counts are real World Bank figures. Likelihoods, diaspora sizes, wedding scores and uptake factors are illustrative estimates.
+- The current figures model petticoats (the underskirt worn with a saree). Call the people counted "likely customers". Mention petticoats only if the reader asks what product is modelled.
 
 How to answer:
 - Use only the data below. Work out sums, shares and changes from it when asked. If the data cannot answer the question, say so plainly and say what it can answer.

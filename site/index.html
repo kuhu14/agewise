@@ -62,20 +62,20 @@ footer{font-size:12px;color:var(--muted)}
 <h1>Agewise</h1>
 <p class="tagline">Find your people, by age and country</p>
 <p class="lede" id="lede">Loading the latest figures…</p>
-<p class="muted">Population counts: World Bank (UN World Population Prospects), latest year <span id="t-year">—</span>, refreshed automatically each month (last fetched <span id="t-fetched">—</span>). How likely each age group is to wear petticoats, and the diaspora sizes, are estimates listed under Assumptions.</p>
+<p class="muted">Population counts: World Bank (UN World Population Prospects), latest year <span id="t-year">—</span>, refreshed automatically each month (last fetched <span id="t-fetched">—</span>). How likely each age group is to buy, and the diaspora sizes, are estimates listed under Assumptions.</p>
 </header>
 
 <div class="tiles">
-<div class="card"><div class="muted">Likely buyers in India</div><div class="tile-v" id="k-india">—</div><div class="muted">All women, by age</div></div>
-<div class="card"><div class="muted">Likely buyers in the other 8 countries</div><div class="tile-v" id="k-abroad">—</div><div class="muted">Women of Indian origin</div></div>
-<div class="card"><div class="muted">Biggest market outside India</div><div class="tile-v" id="k-top">—</div><div class="muted"><span id="k-top-n">—</span> likely buyers</div></div>
-<div class="card"><div class="muted">Age group with most buyers</div><div class="tile-v" id="k-peak">—</div><div class="muted">All nine countries together</div></div>
+<div class="card"><div class="muted">Likely customers in India</div><div class="tile-v" id="k-india">—</div><div class="muted">All women, by age</div></div>
+<div class="card"><div class="muted">Likely customers in the other 8 countries</div><div class="tile-v" id="k-abroad">—</div><div class="muted">Women of Indian origin</div></div>
+<div class="card"><div class="muted">Biggest market outside India</div><div class="tile-v" id="k-top">—</div><div class="muted"><span id="k-top-n">—</span> likely customers</div></div>
+<div class="card"><div class="muted">Age group with most customers</div><div class="tile-v" id="k-peak">—</div><div class="muted">All nine countries together</div></div>
 </div>
 
 <div class="grid2">
 <section class="card">
-<h2>Outside India: likely buyers by country</h2>
-<p class="muted">Women of Indian origin likely to buy petticoats, latest year. Countries with more Indian weddings, including destination weddings, get a higher wear factor.</p>
+<h2>Outside India: likely customers by country</h2>
+<p class="muted">Women of Indian origin likely to buy, latest year. Countries with more Indian weddings, including destination weddings, get a higher uptake factor.</p>
 <div class="bars" id="abroad-bars"></div>
 </section>
 <section class="card">
@@ -84,7 +84,7 @@ footer{font-size:12px;color:var(--muted)}
 <option value="IND">India</option><option value="USA">United States</option><option value="GBR">United Kingdom</option><option value="ARE">United Arab Emirates</option><option value="CAN">Canada</option><option value="SGP">Singapore</option><option value="MYS">Malaysia</option><option value="AUS">Australia</option><option value="NZL">New Zealand</option>
 </select></div>
 <p class="muted" id="sel-total">—</p>
-<div class="legend"><span><i class="sw" style="background:var(--accent-muted)"></i><span id="age-base-label">All women</span></span><span><i class="sw" style="background:var(--accent)"></i>Likely petticoat buyers</span></div>
+<div class="legend"><span><i class="sw" style="background:var(--accent-muted)"></i><span id="age-base-label">All women</span></span><span><i class="sw" style="background:var(--accent)"></i>Likely customers</span></div>
 <div class="chart" id="age-chart"></div>
 </section>
 </div>
@@ -110,11 +110,11 @@ footer{font-size:12px;color:var(--muted)}
 <div class="card">
 <h2>Assumptions: diaspora and weddings</h2>
 <p class="muted">Estimates, not official data. Wedding activity (1–5) rates how often Indian weddings, including destination weddings, happen there.</p>
-<div class="table-wrap"><table><thead><tr><th>Country</th><th class="n">Indian-origin people</th><th class="n">Wedding activity</th><th class="n">Wear factor</th><th>Why</th></tr></thead><tbody id="factors-body"></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Country</th><th class="n">Indian-origin people</th><th class="n">Wedding activity</th><th class="n">Uptake factor</th><th>Why</th></tr></thead><tbody id="factors-body"></tbody></table></div>
 </div>
 <div class="card">
 <h2>Assumptions: likelihood by age</h2>
-<p class="muted">Estimated share of women in India in each age group who wear sarees regularly. Other countries use this times their wear factor.</p>
+<p class="muted">Estimated share of women in India in each age group likely to buy. Other countries use this times their uptake factor.</p>
 <div class="table-wrap"><table><thead><tr><th>Age</th><th class="n">Likelihood (%)</th></tr></thead><tbody id="likelihood-body"></tbody></table></div>
 </div>
 </section>
@@ -122,10 +122,10 @@ footer{font-size:12px;color:var(--muted)}
 <details><summary>How the estimate works</summary>
 <ul>
 <li>India: women in each age band × likelihood for that band.</li>
-<li>Other countries: women in each age band × share of the country's women who are of Indian origin × likelihood for that band × the country's wear factor. The wear factor is lower than India's because outside India most women wear sarees for weddings, festivals and temple visits, not every day.</li>
-<li>Population counts are real World Bank figures, re-fetched on the 1st of each month. Likelihoods, diaspora sizes, wedding scores and wear factors are estimates to replace with survey or sales data.</li>
+<li>Other countries: women in each age band × share of the country's women who are of Indian origin × likelihood for that band × the country's uptake factor. The uptake factor is lower than India's because outside India the product is bought mainly for weddings, festivals and other occasions, not everyday use.</li>
+<li>Population counts are real World Bank figures, re-fetched on the 1st of each month. Likelihoods, diaspora sizes, wedding scores and uptake factors are estimates to replace with survey or sales data.</li>
 <li>Diaspora sizes are spread across age bands in the same proportions as the whole country, which is a simplification: diaspora communities are often younger.</li>
-<li>Petticoats here means saree underskirts. Regional differences inside India are not modelled.</li>
+<li>The current figures model petticoats (the underskirt worn with a saree). To model another product, change the likelihoods in <code>data/age_likelihood.json</code> and the factors in <code>data/country_factors.json</code>. Regional differences inside India are not modelled.</li>
 </ul></details>
 <footer>Data: World Bank Open Data (CC BY 4.0). Estimates in the Assumptions tables are illustrative.</footer>
 </main>
@@ -162,7 +162,7 @@ function renderStatic(){
   const h=M.head;
   const lede=$('lede');lede.replaceChildren();
   const b=(t)=>{const e=document.createElement('b');e.textContent=t;return e;};
-  lede.append('About ',b(fmt(h.total)),' women across these nine countries are likely petticoat buyers, and ',b(Math.round(100*h.india/h.total)+'%'),' of them are in India. Outside India the biggest market is ',b(h.top?the(h.top.iso3):'—'),'. The largest single group of buyers is women aged ',b(h.peak),'.');
+  lede.append('About ',b(fmt(h.total)),' women across these nine countries are likely customers, and ',b(Math.round(100*h.india/h.total)+'%'),' of them are in India. Outside India the biggest market is ',b(h.top?the(h.top.iso3):'—'),'. The largest single group of customers is women aged ',b(h.peak),'.');
   $('t-year').textContent=h.year;
   $('k-india').textContent=fmt(h.india);$('k-abroad').textContent=fmt(h.abroad);
   $('k-top').textContent=h.top?h.top.country:'—';$('k-top-n').textContent=h.top?fmt(h.top.buyers):'—';$('k-peak').textContent=h.peak;
@@ -182,11 +182,11 @@ function renderSelected(){
   document.querySelectorAll('.sel-name').forEach(e=>e.textContent=name);
   $('age-base-label').textContent=isInd?'All women':'Women of Indian origin (estimated)';
   const t=M.totals.find(r=>r.iso3===iso);
-  $('sel-total').textContent=isInd?`${fmt(t.buyers)} likely buyers among all women.`:`${fmt(t.buyers)} likely buyers among an estimated ${fmt(t.indian_origin_women)} women of Indian origin.`;
+  $('sel-total').textContent=isInd?`${fmt(t.buyers)} likely customers among all women.`:`${fmt(t.buyers)} likely customers among an estimated ${fmt(t.indian_origin_women)} women of Indian origin.`;
   // age chart
   {const el=$('age-chart');const rows=M.buyers.filter(r=>r.iso3===iso).sort((a,b)=>a.band_start-b.band_start);const base=r=>isInd?r.women:r.indian_origin_women;
    const W=Math.max(260,el.clientWidth),H=260;el.replaceChildren();
-   const svg=d3.select(el).append('svg').attr('width',W).attr('height',H).attr('role','img').attr('aria-label','Women and likely petticoat buyers by age band in '+name);
+   const svg=d3.select(el).append('svg').attr('width',W).attr('height',H).attr('role','img').attr('aria-label','Women and likely customers by age band in '+name);
    const y=d3.scaleLinear().domain([0,d3.max(rows,base)||1]).nice().range([H-30,10]);const ticks=y.ticks(4);const ml=labelWidth(svg,ticks.map(fmt))+10;
    const x=d3.scaleBand().domain(rows.map(r=>r.age_band)).range([ml,W-4]).padding(0.15);yAxis(svg,y,ticks,ml,W-4);
    svg.append('g').selectAll('rect').data(rows).join('rect').attr('x',r=>x(r.age_band)).attr('width',x.bandwidth()).attr('y',r=>y(base(r))).attr('height',r=>y(0)-y(base(r))).style('fill','var(--accent-muted)');
@@ -195,7 +195,7 @@ function renderSelected(){
    svg.append('g').selectAll('text').data(rows.filter((r,i)=>i%step===0)).join('text').attr('x',r=>x(r.age_band)+x.bandwidth()/2).attr('y',H-10).attr('text-anchor','middle').text(r=>r.age_band);
    const tip=makeTip(el);
    svg.append('g').selectAll('rect').data(rows).join('rect').attr('x',r=>x(r.age_band)-(x.step()-x.bandwidth())/2).attr('width',x.step()).attr('height',H-24).style('fill','transparent')
-     .on('pointerenter pointermove',(ev,r)=>showTip(tip,W,x(r.age_band)+x.bandwidth()/2,['Ages '+r.age_band,(isInd?'Women: ':'Indian-origin women: ')+fmt(base(r)),'Likely buyers: '+fmt(r.buyers)])).on('pointerleave',()=>{tip.hidden=true;});}
+     .on('pointerenter pointermove',(ev,r)=>showTip(tip,W,x(r.age_band)+x.bandwidth()/2,['Ages '+r.age_band,(isInd?'Women: ':'Indian-origin women: ')+fmt(base(r)),'Likely customers: '+fmt(r.buyers)])).on('pointerleave',()=>{tip.hidden=true;});}
   // trend chart
   {const el=$('trend-chart');const rows=M.trend.filter(r=>r.iso3===iso).sort((a,b)=>a.year-b.year);
    const W=Math.max(260,el.clientWidth),H=240;el.replaceChildren();
@@ -248,16 +248,16 @@ function rankAbroad(iso){return M.totals.filter(r=>r.iso3!=='IND').findIndex(r=>
 
 function countrySummary(iso){
   const t=countryRow(iso),p=peakBand(iso),f=factorOf(iso);
-  if(iso==='IND')return `India (${t.year}): about ${fmt(t.buyers)} likely buyers among ${fmt(t.indian_origin_women)} women.\nLargest group: women aged ${p.age_band} (${fmt(p.buyers)} likely buyers).\nEvery woman in India is counted, with a wear factor of 1, because the saree is everyday wear for many adult women.`;
-  return `${t.country} (${t.year}): about ${fmt(t.buyers)} likely buyers among an estimated ${fmt(t.indian_origin_women)} women of Indian origin.\nLargest group: women aged ${p.age_band} (${fmt(p.buyers)} likely buyers).\nRank outside India: ${rankAbroad(iso)} of 8.\nWear factor ${f.wear_factor}, wedding activity ${f.wedding_score}/5: ${f.note}.`;
+  if(iso==='IND')return `India (${t.year}): about ${fmt(t.buyers)} likely customers among ${fmt(t.indian_origin_women)} women.\nLargest group: women aged ${p.age_band} (${fmt(p.buyers)} likely customers).\nEvery woman in India is counted, with an uptake factor of 1 (the baseline).`;
+  return `${t.country} (${t.year}): about ${fmt(t.buyers)} likely customers among an estimated ${fmt(t.indian_origin_women)} women of Indian origin.\nLargest group: women aged ${p.age_band} (${fmt(p.buyers)} likely customers).\nRank outside India: ${rankAbroad(iso)} of 8.\nUptake factor ${f.wear_factor}, wedding activity ${f.wedding_score}/5: ${f.note}.`;
 }
 function compare(isos){
   const rows=isos.map(countryRow);
-  const lines=rows.map(t=>`• ${t.country}: ${fmt(t.buyers)} likely buyers among ${fmt(t.indian_origin_women)} ${t.iso3==='IND'?'women':'Indian-origin women'}, largest group aged ${peakBand(t.iso3).age_band}`);
+  const lines=rows.map(t=>`• ${t.country}: ${fmt(t.buyers)} likely customers among ${fmt(t.indian_origin_women)} ${t.iso3==='IND'?'women':'Indian-origin women'}, largest group aged ${peakBand(t.iso3).age_band}`);
   const [a,b]=rows.slice().sort((x,y)=>y.buyers-x.buyers);
   const ratio=b.buyers?a.buyers/b.buyers:0;
   const cap=(t)=>t.charAt(0).toUpperCase()+t.slice(1);
-  lines.push(ratio>=1.95?`${cap(the(a.iso3))} has about ${ratio>=10?Math.round(ratio):Math.round(ratio*10)/10} times as many likely buyers as ${the(b.iso3)}.`:`${cap(the(a.iso3))} has ${Math.round(pct(a.buyers,b.buyers))}% more likely buyers than ${the(b.iso3)}.`);
+  lines.push(ratio>=1.95?`${cap(the(a.iso3))} has about ${ratio>=10?Math.round(ratio):Math.round(ratio*10)/10} times as many likely customers as ${the(b.iso3)}.`:`${cap(the(a.iso3))} has ${Math.round(pct(a.buyers,b.buyers))}% more likely customers than ${the(b.iso3)}.`);
   if(isos.includes('IND'))lines.push('India counts all women; the other countries count only women of Indian origin.');
   return lines.join('\n');
 }
@@ -287,30 +287,30 @@ function ageAnswer(isos,lo,hi){
   const span=bands.length>1?`${bands[0]} to ${bands[bands.length-1]}`:bands[0];
   if(!isos.length){
     const all=M.buyers.filter(inRange),ind=all.filter(r=>r.iso3==='IND');
-    return `Ages ${label} (age groups ${span}), all nine countries: about ${fmt(d3.sum(all,r=>r.buyers))} likely buyers, ${fmt(d3.sum(ind,r=>r.buyers))} of them in India.\nAssumed likelihood at these ages: ${likeTxt} in India, lower elsewhere (times each country's wear factor).`;
+    return `Ages ${label} (age groups ${span}), all nine countries: about ${fmt(d3.sum(all,r=>r.buyers))} likely customers, ${fmt(d3.sum(ind,r=>r.buyers))} of them in India.\nAssumed likelihood at these ages: ${likeTxt} in India, lower elsewhere (times each country's uptake factor).`;
   }
   return isos.map(iso=>{
     const rs=bandsOf(iso).filter(inRange),f=factorOf(iso);
-    return `Ages ${label} in ${the(iso)} (age groups ${span}): ${fmt(d3.sum(rs,r=>r.buyers))} likely buyers among ${fmt(d3.sum(rs,baseOf))} ${iso==='IND'?'women':'Indian-origin women'}.\nAssumed likelihood: ${likeTxt}${iso==='IND'?'':`, times a wear factor of ${f.wear_factor}`}.`;
+    return `Ages ${label} in ${the(iso)} (age groups ${span}): ${fmt(d3.sum(rs,r=>r.buyers))} likely customers among ${fmt(d3.sum(rs,baseOf))} ${iso==='IND'?'women':'Indian-origin women'}.\nAssumed likelihood: ${likeTxt}${iso==='IND'?'':`, times an uptake factor of ${f.wear_factor}`}.`;
   }).join('\n\n');
 }
 function topAges(iso){
   if(!iso){
     const g=d3.rollups(M.buyers,v=>d3.sum(v,r=>r.buyers),r=>r.age_band).sort((a,b)=>b[1]-a[1]).slice(0,3);
-    return `Across all nine countries, the age groups with the most likely buyers are:\n${g.map(([b,n],i)=>`${i+1}. ${b}: ${fmt(n)}`).join('\n')}\nNo buyers are assumed under 15, and likelihood peaks at 75% between 45 and 69. There are fewer women in those older groups, so the largest buyer groups are younger.`;
+    return `Across all nine countries, the age groups with the most likely customers are:\n${g.map(([b,n],i)=>`${i+1}. ${b}: ${fmt(n)}`).join('\n')}\nNo customers are assumed under 15, and likelihood peaks at 75% between 45 and 69. There are fewer women in those older groups, so the largest customer groups are younger.`;
   }
   const top=bandsOf(iso).slice().sort((a,b)=>b.buyers-a.buyers).slice(0,3);
-  return `In ${the(iso)}, the age groups with the most likely buyers are:\n${top.map((r,i)=>`${i+1}. ${r.age_band}: ${fmt(r.buyers)}`).join('\n')}`;
+  return `In ${the(iso)}, the age groups with the most likely customers are:\n${top.map((r,i)=>`${i+1}. ${r.age_band}: ${fmt(r.buyers)}`).join('\n')}`;
 }
 function ranking(smallest){
   const rows=M.totals.filter(r=>r.iso3!=='IND');
   const lines=rows.map((r,i)=>`${i+1}. ${r.country}: ${fmt(r.buyers)}`);
   const head=smallest?`The smallest market outside India is ${the(rows[rows.length-1].iso3)}.`:`The biggest market outside India is ${the(rows[0].iso3)}.`;
-  return `${head} Likely buyers by country, latest year:\n${lines.join('\n')}\nIndia, with ${fmt(countryRow('IND').buyers)}, is far larger than all of these together.`;
+  return `${head} Likely customers by country, latest year:\n${lines.join('\n')}\nIndia, with ${fmt(countryRow('IND').buyers)}, is far larger than all of these together.`;
 }
 function overview(){
   const h=M.head;
-  return `About ${fmt(h.total)} likely buyers across the nine countries (${h.year}): ${fmt(h.india)} in India and ${fmt(h.abroad)} in the other eight. The biggest market outside India is ${the(h.top.iso3)}, and the largest age group is ${h.peak}.`;
+  return `About ${fmt(h.total)} likely customers across the nine countries (${h.year}): ${fmt(h.india)} in India and ${fmt(h.abroad)} in the other eight. The biggest market outside India is ${the(h.top.iso3)}, and the largest age group is ${h.peak}.`;
 }
 function answer(raw){
   const q=raw.toLowerCase().replace(/[’']/g,"'");
@@ -319,14 +319,14 @@ function answer(raw){
   if(/forecast|predict|projection|future|next year|in \d+ years|will (be|grow|there)/.test(q)||(year&&year>latest))
     return `The dashboard has no forecasts. Its population figures run from 2000 to ${latest}, the latest year the World Bank reports. Ask how a country has changed since 2000 to see the trend so far.`;
   if(/price|cost|revenue|sales (figure|number|data)|profit|margin|brand|competitor|fabric|cotton|size|colou?r/.test(q))
-    return 'That is not in this dashboard. It only estimates how many women are likely to buy or wear petticoats, by country and age. It has no prices, sales, brands or product details.';
-  if(/calculat|computed|method|assumption|formula|wear factor|how (does|do|is|are) (this|it|the estimate|these)|how.*estimat/.test(q))
-    return `How the estimate works:\n• India: women in each age group × the likelihood for that age group.\n• Other countries: women of Indian origin in each age group × the likelihood × the country's wear factor. The wear factor is lower than India's because outside India most women wear sarees for weddings, festivals and temple visits, not every day.\n• Population counts are World Bank figures. Likelihoods, diaspora sizes, wedding scores and wear factors are estimates, listed in the Assumptions tables.${isos.length===1&&isos[0]!=='IND'?`\n${the(isos[0]).replace(/^t/,'T')}'s wear factor is ${factorOf(isos[0]).wear_factor}.`:''}`;
+    return 'That is not in this dashboard. It only estimates how many women are likely to buy, by country and age. It has no prices, sales, brands or product details.';
+  if(/calculat|computed|method|assumption|formula|uptake factor|how (does|do|is|are) (this|it|the estimate|these)|how.*estimat/.test(q))
+    return `How the estimate works:\n• India: women in each age group × the likelihood for that age group.\n• Other countries: women of Indian origin in each age group × the likelihood × the country's uptake factor. The uptake factor is lower than India's because outside India the product is bought mainly for weddings, festivals and other occasions, not everyday use.\n• Population counts are World Bank figures. Likelihoods, diaspora sizes, wedding scores and uptake factors are estimates, listed in the Assumptions tables.${isos.length===1&&isos[0]!=='IND'?`\n${the(isos[0]).replace(/^t/,'T')}'s uptake factor is ${factorOf(isos[0]).wear_factor}.`:''}`;
   if(/source|where.*(data|figures|numbers)|world bank|refresh|updat|how (old|recent|current)|latest data/.test(q))
     return `Population counts come from the World Bank (UN World Population Prospects), female population by 5-year age group. They are re-fetched on the 1st of every month; the latest year is ${latest}, last fetched ${$('t-fetched').textContent}. The likelihoods and diaspora figures are estimates.`;
   if(/wedding/.test(q)){
     const rows=M.factors.slice().sort((a,b)=>b.wedding_score-a.wedding_score);
-    return `Wedding activity (1–5) rates how often Indian weddings, including destination weddings, happen in each country:\n${rows.map(r=>`• ${r.country}: ${r.wedding_score}`).join('\n')}\nCountries with more weddings get a higher wear factor.`;
+    return `Wedding activity (1–5) rates how often Indian weddings, including destination weddings, happen in each country:\n${rows.map(r=>`• ${r.country}: ${r.wedding_score}`).join('\n')}\nCountries with more weddings get a higher uptake factor.`;
   }
   if(isos.length>=2&&!ages)return compare(isos);
   if(/trend|grow|grew|growth|chang|since|over time|increas|decreas|declin|ris(e|ing)|fall|fell|history|over the years|compared to (19|20)\d\d/.test(q)||year)
@@ -337,12 +337,12 @@ function answer(raw){
   if(/biggest|largest|top|rank|most|best market|which countr|where (should|to|are)|outside india|abroad|diaspora|overseas/.test(q)&&!isos.length)return ranking(false);
   if(isos.length===1)return countrySummary(isos[0]);
   if(/total|how many|overall|all (nine |9 )?countries|altogether|summary|summar|overview/.test(q))return overview();
-  return `I can answer questions about the nine countries on this dashboard (India, United States, United Kingdom, UAE, Canada, Singapore, Malaysia, Australia and New Zealand): likely buyers, age groups, comparisons, changes since 2000 and how the estimate works.\n\n${overview()}\n\nTry "Which age group buys the most in Canada?" or "Compare the UK and Australia."`;
+  return `I can answer questions about the nine countries on this dashboard (India, United States, United Kingdom, UAE, Canada, Singapore, Malaysia, Australia and New Zealand): likely customers, age groups, comparisons, changes since 2000 and how the estimate works.\n\n${overview()}\n\nTry "Which age group buys the most in Canada?" or "Compare the UK and Australia."`;
 }
 // Address of the Claude chat proxy (worker/ in the repo). Leave empty to use only
 // the keyword answers above. The proxy holds the API key and the daily spend cap.
 const CHAT_API_URL='';
-const CHAT_PROMPTS=['Which age group buys the most in the United States?','Compare the UK and Canada.','How have women aged 30–64 in India changed since 2000?','Which country outside India is the biggest market?','How many likely buyers are aged 40–49 in Malaysia?','How is the estimate calculated?'];
+const CHAT_PROMPTS=['Which age group buys the most in the United States?','Compare the UK and Canada.','How have women aged 30–64 in India changed since 2000?','Which country outside India is the biggest market?','How many likely customers are aged 40–49 in Malaysia?','How is the estimate calculated?'];
 function initChat(){
   const log=$('chat-log'),input=$('chat-input'),send=$('chat-send'),form=$('chat-form');
   const intro=document.createElement('p');intro.className='muted';intro.textContent='Try one of the questions below, or type your own.';log.append(intro);
