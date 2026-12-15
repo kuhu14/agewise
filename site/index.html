@@ -38,6 +38,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:600}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (min-width:900px){#assumptions{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+#assumptions .card:first-child td:last-child{min-width:13rem}
 .err{color:var(--bad)}
 details summary{cursor:pointer;font-weight:600}
 details li{font-size:13px;color:var(--muted);max-width:80ch}
