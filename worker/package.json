@@ -5,12 +5,16 @@
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
-    "test": "node test/context.test.js"
+    "build:aws": "esbuild src/aws.js --bundle --platform=node --target=node22 --format=esm --outfile=dist/aws/index.mjs --external:@aws-sdk/*",
+    "test": "node test/context.test.js && node test/chat.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0"
   },
   "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1190.0",
+    "@aws-sdk/client-ssm": "^3.1190.0",
+    "esbuild": "^0.28.2",
     "wrangler": "^4.173.1"
   }
 }

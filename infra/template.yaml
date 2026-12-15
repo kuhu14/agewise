@@ -4,6 +4,9 @@ Description: >-
   served worldwide through CloudFront (Origin Access Control). A Python Lambda, run monthly
   by EventBridge Scheduler, re-fetches female population by age band from the World Bank API,
   writes data/women_by_age.json to the bucket and invalidates the CloudFront cache.
+  An HTTP API (API Gateway) and a Node.js Lambda answer the dashboard's chat questions with
+  Claude, using an Anthropic API key kept in SSM Parameter Store, and stop once a daily spend
+  cap (counted in DynamoDB) is reached.
 
 Metadata:
   AWSToolsMetrics:
@@ -17,6 +20,24 @@ Parameters:
   ScheduleTimezone:
     Type: String
     Default: Asia/Singapore
+  AnthropicKeyParameterName:
+    Type: String
+    Default: /petticoat-dashboard/anthropic-api-key
+    Description: SSM Parameter Store SecureString holding the Anthropic API key (create it before deploying).
+  DailyBudgetUsd:
+    Type: String
+    Default: "1.00"
+    AllowedPattern: "^[0-9]+(\\.[0-9]{1,2})?$"
+    Description: Most the chat may spend on Claude per day (UTC), in US dollars, across all visitors.
+  PerVisitorDailyQuestions:
+    Type: Number
+    Default: 20
+    MinValue: 1
+    Description: Most chat questions one visitor (IP address) may ask per day.
+  ExtraAllowedOrigin:
+    Type: String
+    Default: https://kuhu14.github.io
+    Description: Another site allowed to use the chat besides this stack's CloudFront address (the GitHub Pages copy).
 
 Resources:
   SiteBucket:
@@ -236,6 +257,109 @@ Resources:
         RetryPolicy:
           MaximumRetryAttempts: 3
 
+  ChatTable:
+    Type: AWS::DynamoDB::Table
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Daily spend and per-visitor question counts for the chat cap. Items expire on their own.
+    Properties:
+      TableName: !Sub "${AWS::StackName}-chat"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expires
+        Enabled: true
+
+  ChatLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-chat"
+      RetentionInDays: 30
+
+  ChatRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      Policies:
+        - PolicyName: chat-counters-and-key
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+                Resource: !GetAtt ChatTable.Arn
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${AnthropicKeyParameterName}"
+              - Effect: Allow
+                Action: kms:Decrypt
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub "ssm.${AWS::Region}.amazonaws.com"
+
+  ChatFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: ChatLogGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Answers chat questions with Claude from the dashboard's own data files.
+        must: Never return the API key; refuse once the daily budget or visitor limit is reached.
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-chat"
+      Runtime: nodejs22.x
+      Handler: index.handler
+      # Built by deploy.sh (npm run build:aws) and uploaded by `aws cloudformation package`.
+      Code: ../worker/dist/aws
+      Timeout: 30
+      MemorySize: 512
+      Role: !GetAtt ChatRole.Arn
+      Environment:
+        Variables:
+          ANTHROPIC_KEY_PARAMETER: !Ref AnthropicKeyParameterName
+          TABLE_NAME: !Ref ChatTable
+          DATA_BASE_URL: !Sub "https://${SiteDistribution.DomainName}"
+          DAILY_BUDGET_USD: !Ref DailyBudgetUsd
+          PER_VISITOR_DAILY_QUESTIONS: !Ref PerVisitorDailyQuestions
+
+  ChatApi:
+    Type: AWS::ApiGatewayV2::Api
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Public HTTPS address for the chat. CORS limits browser use to the dashboard's own pages.
+    Properties:
+      Name: !Sub "${AWS::StackName}-chat"
+      ProtocolType: HTTP
+      Target: !GetAtt ChatFunction.Arn
+      CorsConfiguration:
+        AllowOrigins:
+          - !Sub "https://${SiteDistribution.DomainName}"
+          - !Ref ExtraAllowedOrigin
+        AllowMethods: [POST]
+        AllowHeaders: [content-type]
+        MaxAge: 86400
+
+  ChatApiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ChatFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ChatApi}/*"
+
 Outputs:
   SiteUrl:
     Description: Public address of the dashboard
@@ -246,3 +370,6 @@ Outputs:
     Value: !Ref SiteDistribution
   RefreshFunctionName:
     Value: !Ref RefreshFunction
+  ChatApiUrl:
+    Description: Address the dashboard's chat sends questions to
+    Value: !GetAtt ChatApi.ApiEndpoint

@@ -39,18 +39,20 @@ site/
   data/age_likelihood.json   likelihood by age group
   data/country_factors.json  diaspora sizes, wedding scores and wear factors
   data/women_by_age.json     female population by country, year and age group (World Bank)
-worker/                      AI chat proxy (Cloudflare Worker) that asks Claude
-  src/index.js               request handling, daily spend cap, per-visitor limit
+worker/                      AI chat proxy that asks Claude
+  src/chat.js                shared core: checks, limits, the call to Claude
+  src/aws.js                 AWS Lambda version (DynamoDB counters, key in SSM)
+  src/index.js               Cloudflare Worker version (KV counters)
   src/context.js             the data and instructions Claude answers from
   src/limits.js              request checks and cost accounting
-  test/context.test.js       checks (npm test)
+  test/                      checks (npm test)
 scripts/
   fetch_population.py        refreshes women_by_age.json from the World Bank
 .github/workflows/pages.yml  publishes site/ to GitHub Pages
 infra/
   template.yaml              AWS setup (CloudFormation)
   deploy-policy.json         permissions the deploying AWS user needs
-deploy.sh                    creates everything on AWS and publishes the site
+deploy.sh                    builds and deploys everything to AWS
 ```
 
 ## Hosting on GitHub Pages
@@ -71,18 +73,54 @@ To view the dashboard on your own computer, serve the `site/` folder with a loca
 
 ## AI chat (Claude)
 
-The chat panel can send questions to Claude through a small proxy in [worker/](worker/), which runs as a Cloudflare Worker (free plan is enough).
+The chat panel can send questions to Claude through a small proxy. The proxy code is in [worker/](worker/) and runs either on AWS (Lambda behind API Gateway, deployed with the rest of the AWS setup below) or as a Cloudflare Worker. Both versions share the same core ([worker/src/chat.js](worker/src/chat.js)):
 
-- The Anthropic API key is stored as a secret in the Worker. It never reaches the browser.
-- The Worker loads the dashboard's data files from GitHub Pages and gives Claude the same figures the charts use, with instructions to answer only from them.
-- Model: Claude Opus 5.5 at low effort, with Anthropic's server-side fallback turned on in case a request is declined.
-- **Daily spend cap:** the Worker adds up the cost of every answer, priced at or above Anthropic's rates, and stops calling Claude once the day's total reaches `DAILY_BUDGET_USD` (default $1.00, resetting at midnight UTC). Each visitor is also limited to `PER_VISITOR_DAILY_QUESTIONS` (default 20) a day. Both are set in [worker/wrangler.toml](worker/wrangler.toml). The counters use Workers KV, which can lag by a few seconds, so a burst of simultaneous questions can go slightly over the cap. Set a monthly spend limit in the Anthropic Console as a hard backstop.
-- Only pages listed in `ALLOWED_ORIGINS` can use the proxy.
+- The Anthropic API key stays on the server (SSM Parameter Store on AWS, a Worker secret on Cloudflare). It never reaches the browser.
+- The proxy loads the dashboard's data files and gives Claude the same figures the charts use, with instructions to answer only from them.
+- Model: Claude Opus 5.5 at low effort, with Anthropic's server-side fallback turned on in case a request is declined. Each question costs roughly 1–4 US cents.
+- **Daily spend cap:** the proxy adds up the cost of every answer, priced at or above Anthropic's rates, and stops calling Claude once the day's total reaches the budget (default $1.00, resetting at midnight UTC). Each visitor is also limited to 20 questions a day. On AWS the counters are in DynamoDB and exact; on Cloudflare they are in Workers KV, which can lag, so a burst of questions can go slightly over. Set a monthly spend limit in the Anthropic Console as a hard backstop.
+- Browsers can use the chat only from the dashboard's own pages (CORS).
 - When the cap is reached or the proxy can't be reached, the page shows its keyword-matched answer with a short note.
 
-### Setting it up
+## Deploying to AWS
 
-You need a Cloudflare account and an Anthropic API key (from the Anthropic Console, under API keys). From the `worker/` folder:
+[infra/template.yaml](infra/template.yaml) creates the following in `ap-south-1` (Mumbai):
+
+- A private S3 bucket holding the site, served worldwide over HTTPS through CloudFront
+- A Lambda function (Python 3.13) that fetches the World Bank data and writes `data/women_by_age.json`. If the data comes back incomplete, it keeps the previous file instead of overwriting it.
+- An EventBridge schedule that runs it at 09:00 Singapore time on the 1st of every month
+- The AI chat: an API Gateway HTTP API, a Node.js Lambda, and a DynamoDB table for the daily counters
+
+AWS costs should stay around $1 a month at light traffic. Claude usage is billed separately by Anthropic and capped as above.
+
+### Steps
+
+1. **Give the deploying AWS user its permissions.** Open [infra/deploy-policy.json](infra/deploy-policy.json) and replace every `YOUR_ACCOUNT_ID` with your 12-digit AWS account number. As an AWS admin, in the IAM console: Policies → Create policy → JSON, paste the file, name it `petticoat-dashboard-deploy` and create it. Then Users → *the deploying user* → Add permissions → Attach policies directly → tick `petticoat-dashboard-deploy` → Add permissions. (It is too long for an inline policy.)
+2. **Store your Anthropic API key in AWS**, encrypted. Create a key in the Anthropic Console under API keys, then run:
+
+   ```bash
+   aws ssm put-parameter --region ap-south-1 --name /petticoat-dashboard/anthropic-api-key --type SecureString --value "PASTE-YOUR-KEY"
+   ```
+
+   Run it in your own terminal; don't paste the key into chats or files.
+3. **Deploy.** With Node.js and the AWS CLI installed, from this folder in Git Bash:
+
+   ```bash
+   ./deploy.sh
+   ```
+
+   The script checks the key is stored, builds and tests the chat function, creates or updates every AWS resource, uploads the dashboard, loads the first month of data, and prints two addresses: the dashboard (`https://….cloudfront.net`) and the chat API. The first run takes 5–15 minutes, mostly while CloudFront sets up.
+4. **Optional: use the AWS chat on GitHub Pages too.** Set `CHAT_API_URL` near the end of [site/index.html](site/index.html) to the chat API address and push. The AWS copy of the page is set automatically.
+
+To change the daily budget, run the deploy again with a new value:
+
+```bash
+aws cloudformation deploy --region ap-south-1 --stack-name petticoat-dashboard --template-file infra/packaged.yaml --capabilities CAPABILITY_IAM --parameter-overrides DailyBudgetUsd=2.00
+```
+
+## Cloudflare alternative for the chat
+
+If you would rather not use AWS for the chat, the same proxy runs as a Cloudflare Worker (free plan is enough). From the `worker/` folder:
 
 ```bash
 npm install
@@ -92,31 +130,8 @@ npx wrangler secret put ANTHROPIC_API_KEY   # paste your key when asked
 npx wrangler deploy                         # prints the Worker's address
 ```
 
-Then set `CHAT_API_URL` near the end of [site/index.html](site/index.html) to the Worker's address and push. GitHub Pages republishes the dashboard with the AI chat turned on.
-
-To change the cap later, edit `DAILY_BUDGET_USD` in `wrangler.toml` and run `npx wrangler deploy` again.
-
-## Hosting on AWS (alternative)
-
-[infra/template.yaml](infra/template.yaml) creates the following in `ap-south-1` (Mumbai):
-
-- A private S3 bucket holding the site, served over HTTPS through CloudFront
-- A Lambda function (Python 3.13) that fetches the World Bank data and writes `data/women_by_age.json`. If the data comes back incomplete, it keeps the previous file instead of overwriting it.
-- An EventBridge schedule that runs the function at 09:00 Singapore time on the 1st of every month
-
-At light traffic this should cost well under $1 a month.
-
-### Deploying
-
-1. The AWS user that runs the deploy needs the permissions in [infra/deploy-policy.json](infra/deploy-policy.json). Replace `YOUR_ACCOUNT_ID` with your 12-digit AWS account number. Then attach the file as an inline policy: IAM → Users → *your user* → Add permissions → Create inline policy → JSON.
-2. With the AWS CLI configured, run this from Git Bash or another Bash shell:
-
-   ```bash
-   ./deploy.sh
-   ```
-
-   The script creates the AWS resources, uploads the page, loads the first month of data and prints the dashboard's public address.
+Then set `CHAT_API_URL` in [site/index.html](site/index.html) to the Worker's address and push. The limits are in [worker/wrangler.toml](worker/wrangler.toml).
 
 ## Status
 
-The GitHub Pages site is live. The AWS setup has not been deployed yet, and its CloudFormation template has not been checked against AWS. It will be tested on its first deploy.
+The GitHub Pages site is live, with keyword answers in the chat. The AWS setup, including the AI chat, has not been deployed yet: its template passes cfn-lint but has not been checked against AWS, and the chat has not yet called Claude. Both will be tested on the first deploy.
