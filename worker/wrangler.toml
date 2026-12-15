@@ -5,7 +5,7 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 # Where the dashboard and its data files are published.
-DATA_BASE_URL = "https://kuhu14.github.io/petticoat-dashboard"
+DATA_BASE_URL = "https://kuhu14.github.io/agewise"
 # Pages allowed to call this proxy (comma-separated).
 ALLOWED_ORIGINS = "https://kuhu14.github.io,http://localhost:8765,http://127.0.0.1:8765"
 # Most the chat may spend per day (UTC), in US dollars, across all visitors.
