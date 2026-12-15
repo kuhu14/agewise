@@ -1,6 +1,6 @@
 # Agewise
 
-A dashboard that estimates how many women are likely to buy or wear a petticoat (the underskirt worn with a saree), broken down by age group. It covers nine countries: India, the United States, the United Kingdom, the UAE, Canada, Singapore, Malaysia, New Zealand and Australia.
+A dashboard that estimates how many women are likely customers for a product, broken down by age group. It covers nine countries: India, the United States, the United Kingdom, the UAE, Canada, Singapore, Malaysia, New Zealand and Australia.
 
 Population figures come from the World Bank and refresh automatically every month. The likelihood figures are estimates, and the dashboard shows every one of them in its Assumptions tables.
 
@@ -22,10 +22,10 @@ likely customers = women in the target group × likelihood for that age group ×
 ```
 
 - **Women in the target group.** In India this is every woman in the age group. Elsewhere it is women of Indian origin, estimated from the size of the diaspora and its share of women.
-- **Likelihood by age** ([site/data/age_likelihood.json](site/data/age_likelihood.json)) is the share of women in each age group who wear petticoats. It is 0% under 15, rises through the twenties, and peaks at 75% between 45 and 69.
-- **Uptake factor** ([site/data/country_factors.json](site/data/country_factors.json)) scales the likelihood down outside India, where sarees are worn less often. The same file also holds the diaspora sizes and a wedding score for each country.
+- **Likelihood by age** ([site/data/age_likelihood.json](site/data/age_likelihood.json)) is the share of women in each age group likely to buy. It is 0% under 15, rises through the twenties, and peaks at 75% between 45 and 69.
+- **Uptake factor** ([site/data/country_factors.json](site/data/country_factors.json)) scales the likelihood down outside India, where the product is bought mainly for weddings, festivals and other occasions rather than everyday use. The same file also holds the diaspora sizes and a wedding score for each country.
 
-The likelihood figures, uptake factors and diaspora sizes are illustrative and should be checked before they are used for real decisions. You can tune them by editing the two JSON files.
+The likelihood figures, uptake factors and diaspora sizes are illustrative and should be checked before they are used for real decisions. The current figures model petticoats (the underskirt worn with a saree). To model a different product, edit the two JSON files.
 
 ## Data source
 
