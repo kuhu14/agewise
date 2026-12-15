@@ -83,9 +83,9 @@ export function buildDataText(M, fetched, product) {
   L.push("Likelihood by age (share of women in India likely to buy, %):");
   L.push(M.likelihood.slice().sort((a, b) => a.band_start - b.band_start).map((r) => `${r.age_band}=${r.likelihood_pct}`).join(", "));
   L.push("Country factors:");
-  L.push("country | Indian-origin people | female share | wedding activity (1-5) | uptake factor | note");
+  L.push("country | Indian-origin people | female share | wedding activity (1-5) | uptake factor | note | source of population figures");
   for (const f of M.factors) {
-    L.push(`${f.country} | ${f.indian_origin_people ?? "all women counted"} | ${f.female_share_of_indian_origin ?? "-"} | ${f.wedding_score} | ${f.wear_factor} | ${f.note}`);
+    L.push(`${f.country} | ${f.indian_origin_people ?? "all women counted"} | ${f.female_share_of_indian_origin ?? "-"} | ${f.wedding_score} | ${f.wear_factor} | ${f.note} | ${f.source || "-"}`);
   }
   return L.join("\n");
 }
@@ -95,7 +95,7 @@ export const SYSTEM_PROMPT = `You answer questions on a public dashboard that es
 How the estimate works:
 - India: women in each 5-year age group x the likelihood for that age group.
 - Other countries: estimated women of Indian origin in each age group x the likelihood x the country's uptake factor. The diaspora is spread across age groups in the same proportions as the whole country, which is a simplification.
-- Population counts are real World Bank figures. Likelihoods, diaspora sizes, wedding scores and uptake factors are illustrative estimates.
+- Population counts are real World Bank figures. Diaspora sizes and shares of women come from official counts where listed (see the source column). Likelihoods by age, wedding scores and uptake factors are estimates.
 - Call the people counted "likely customers". If the data below has a PRODUCT line, you may name that product (for example "likely <product> customers"). If there is no PRODUCT line, call it "the product" and do not guess what it is.
 
 How to answer:

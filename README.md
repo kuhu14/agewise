@@ -25,13 +25,28 @@ likely customers = women in the target group × likelihood for that age group ×
 - **Likelihood by age** ([site/data/age_likelihood.json](site/data/age_likelihood.json)) is the share of women in each age group likely to buy. It is 0% under 15, rises through the twenties, and peaks at 75% between 45 and 69.
 - **Uptake factor** ([site/data/country_factors.json](site/data/country_factors.json)) scales the likelihood down outside India, where the product is bought mainly for weddings, festivals and other occasions rather than everyday use. The same file also holds the diaspora sizes and a wedding score for each country.
 
-The likelihood figures, uptake factors and diaspora sizes are illustrative and should be checked before they are used for real decisions. To model a different product, edit the two JSON files.
+Diaspora sizes and shares of women come from official counts (see Data sources). The likelihoods by age, wedding scores and uptake factors are estimates: no public survey measures them, so check them against sales or survey data before using them for real decisions. To model a different product, edit the two JSON files.
 
 **Product name** ([site/data/product.json](site/data/product.json)) names the product in a few places: the summary under the heading, the India and abroad tiles, the chart legend and the method notes. The AI chat uses it too. It is currently set to petticoats. Set `"name"` to `""` (or delete the file) and the whole site uses neutral wording ("likely customers").
 
-## Data source
+## Data sources
 
 Female population by age group: [World Bank Open Data](https://data.worldbank.org/), indicators `SP.POP.<band>.FE`, based on UN World Population Prospects. Licensed CC BY 4.0.
+
+Indian-origin population and share of women, by country (each row in `country_factors.json` also has a `source` field):
+
+| Country | Indian-origin people | Source |
+|---|---|---|
+| United States | 5.2M | US Census Bureau, American Community Survey 2023 (alone or in combination), via [Pew Research Center](https://www.pewresearch.org/race-and-ethnicity/fact-sheet/asian-americans-indians-in-the-u-s/) |
+| United Kingdom | 1.93M | Census 2021/22. England and Wales 1,864,318 ([ethnicity facts and figures](https://www.ethnicity-facts-figures.service.gov.uk/uk-population-by-ethnicity/national-and-regional-populations/population-of-england-and-wales/latest/), 50.0% women); Scotland 52,951; Northern Ireland 9,881 |
+| United Arab Emirates | 4.34M | [India's Ministry of External Affairs](https://www.mea.gov.in/population-of-overseas-indians.htm), Jan 2026. Share of women (36%) is the UAE-wide World Bank figure |
+| Canada | 3.25M | Ministry of External Affairs, Jan 2026 (includes arrivals since the 2021 census) |
+| Singapore | 362K | [Census of Population 2020](https://data.gov.sg/datasets/d_2276c3554f188c542b565cb45be3f1b9/view), Indian residents, 48.8% women |
+| Malaysia | 2.15M | DOSM 2024 (Indians are 6.5% of 30.7M citizens) plus 152,370 non-resident Indians (Ministry of External Affairs) |
+| Australia | 846K | Ministry of External Affairs, Jan 2026 (matches the ABS India-born estimate); 46.2% women among India-born ([Census 2021](https://www.abs.gov.au/census/find-census-data/quickstats/2021/7103_AUS)) |
+| New Zealand | 292K | Census 2023, Indian ethnic group |
+
+Shares of women for the United States, Canada, Malaysia and New Zealand are estimates (48–49%): the published figures found for them have no split by sex.
 
 ## Project layout
 
