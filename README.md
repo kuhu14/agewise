@@ -1,4 +1,4 @@
-# Petticoat Pulse
+# Agewise
 
 A dashboard that estimates how many women are likely to buy or wear a petticoat (the underskirt worn with a saree), broken down by age group. It covers nine countries: India, the United States, the United Kingdom, the UAE, Canada, Singapore, Malaysia, New Zealand and Australia.
 
