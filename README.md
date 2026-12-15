@@ -37,15 +37,33 @@ site/
   index.html                 the dashboard (a single page, charts drawn with D3)
   data/age_likelihood.json   likelihood by age group
   data/country_factors.json  diaspora sizes, wedding scores and wear factors
+  data/women_by_age.json     female population by country, year and age group (World Bank)
+scripts/
+  fetch_population.py        refreshes women_by_age.json from the World Bank
+.github/workflows/pages.yml  publishes site/ to GitHub Pages
 infra/
   template.yaml              AWS setup (CloudFormation)
   deploy-policy.json         permissions the deploying AWS user needs
 deploy.sh                    creates everything on AWS and publishes the site
 ```
 
-The page also needs `site/data/women_by_age.json`, the population file. It is not in this repo: the monthly refresh writes it on AWS. Until it exists, the page cannot load its data.
+## Hosting on GitHub Pages
 
-## Hosting on AWS
+The live dashboard is published from `site/` by [.github/workflows/pages.yml](.github/workflows/pages.yml). The workflow runs:
+
+- on every push to `main`
+- on the 1st of every month at 01:00 UTC (09:00 Singapore time)
+- on demand, from the Actions tab (Run workflow)
+
+Each run fetches the latest World Bank figures first, so the published dashboard stays current. If the fetch fails or looks incomplete, the copy of `women_by_age.json` committed in this repo is published instead. The fresh figures are not committed back; to update the repo's copy, run:
+
+```bash
+python scripts/fetch_population.py
+```
+
+To view the dashboard on your own computer, serve the `site/` folder with a local web server (for example `python -m http.server -d site`) and open http://localhost:8000. Opening `index.html` directly from disk does not work, because browsers block it from loading the data files.
+
+## Hosting on AWS (alternative)
 
 [infra/template.yaml](infra/template.yaml) creates the following in `ap-south-1` (Mumbai):
 
@@ -68,4 +86,4 @@ At light traffic this should cost well under $1 a month.
 
 ## Status
 
-The code is complete but has not been deployed yet, so there is no live site so far. The CloudFormation template has not been checked against AWS. It will be tested on its first deploy.
+The GitHub Pages site is live. The AWS setup has not been deployed yet, and its CloudFormation template has not been checked against AWS. It will be tested on its first deploy.
