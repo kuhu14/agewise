@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Deploys the petticoat dashboard and its AI chat to AWS (ap-south-1), loads the
+# Deploys the Agewise dashboard and its AI chat to AWS (ap-south-1), loads the
 # first month of data, and prints the public addresses.
 # Run from Git Bash in this folder:  ./deploy.sh
 # Before the first run, store the Anthropic API key (see README, "Deploying to AWS").
 set -euo pipefail
 cd "$(dirname "$0")"
-STACK=petticoat-dashboard
+STACK=agewise
 REGION=ap-south-1
-KEY_PARAM=/petticoat-dashboard/anthropic-api-key
+KEY_PARAM=/agewise/anthropic-api-key
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
-ARTIFACTS="petticoat-dashboard-artifacts-$ACCOUNT"
+ARTIFACTS="agewise-artifacts-$ACCOUNT"
 
 echo "1/6 Checking the Anthropic API key is stored..."
 aws ssm get-parameter --region "$REGION" --name "$KEY_PARAM" --query Parameter.Name --output text >/dev/null \

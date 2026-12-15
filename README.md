@@ -95,11 +95,11 @@ AWS costs should stay around $1 a month at light traffic. Claude usage is billed
 
 ### Steps
 
-1. **Give the deploying AWS user its permissions.** Open [infra/deploy-policy.json](infra/deploy-policy.json) and replace every `YOUR_ACCOUNT_ID` with your 12-digit AWS account number. As an AWS admin, in the IAM console: Policies → Create policy → JSON, paste the file, name it `petticoat-dashboard-deploy` and create it. Then Users → *the deploying user* → Add permissions → Attach policies directly → tick `petticoat-dashboard-deploy` → Add permissions. (It is too long for an inline policy.)
+1. **Give the deploying AWS user its permissions.** Open [infra/deploy-policy.json](infra/deploy-policy.json) and replace every `YOUR_ACCOUNT_ID` with your 12-digit AWS account number. As an AWS admin, in the IAM console: Policies → Create policy → JSON, paste the file, name it `agewise-deploy` and create it. Then Users → *the deploying user* → Add permissions → Attach policies directly → tick `agewise-deploy` → Add permissions. (It is too long for an inline policy.)
 2. **Store your Anthropic API key in AWS**, encrypted. Create a key in the Anthropic Console under API keys, then run:
 
    ```bash
-   aws ssm put-parameter --region ap-south-1 --name /petticoat-dashboard/anthropic-api-key --type SecureString --value "PASTE-YOUR-KEY"
+   aws ssm put-parameter --region ap-south-1 --name /agewise/anthropic-api-key --type SecureString --value "PASTE-YOUR-KEY"
    ```
 
    Run it in your own terminal; don't paste the key into chats or files.
@@ -115,7 +115,7 @@ AWS costs should stay around $1 a month at light traffic. Claude usage is billed
 To change the daily budget, run the deploy again with a new value:
 
 ```bash
-aws cloudformation deploy --region ap-south-1 --stack-name petticoat-dashboard --template-file infra/packaged.yaml --capabilities CAPABILITY_IAM --parameter-overrides DailyBudgetUsd=2.00
+aws cloudformation deploy --region ap-south-1 --stack-name agewise --template-file infra/packaged.yaml --capabilities CAPABILITY_IAM --parameter-overrides DailyBudgetUsd=2.00
 ```
 
 ## Cloudflare alternative for the chat

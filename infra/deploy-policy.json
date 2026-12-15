@@ -18,7 +18,7 @@
         "cloudformation:GetTemplateSummary",
         "cloudformation:ListStackResources"
       ],
-      "Resource": "arn:aws:cloudformation:ap-south-1:YOUR_ACCOUNT_ID:stack/petticoat-dashboard/*"
+      "Resource": "arn:aws:cloudformation:ap-south-1:YOUR_ACCOUNT_ID:stack/agewise/*"
     },
     {
       "Sid": "CloudFormationGlobal",
@@ -53,8 +53,8 @@
         "s3:PutBucketTagging"
       ],
       "Resource": [
-        "arn:aws:s3:::petticoat-dashboard-*",
-        "arn:aws:s3:::petticoat-dashboard-*/*"
+        "arn:aws:s3:::agewise-*",
+        "arn:aws:s3:::agewise-*/*"
       ]
     },
     {
@@ -94,7 +94,7 @@
         "iam:DetachRolePolicy",
         "iam:PassRole"
       ],
-      "Resource": "arn:aws:iam::YOUR_ACCOUNT_ID:role/petticoat-dashboard-*"
+      "Resource": "arn:aws:iam::YOUR_ACCOUNT_ID:role/agewise-*"
     },
     {
       "Sid": "Functions",
@@ -114,7 +114,7 @@
         "lambda:ListTags",
         "lambda:UntagResource"
       ],
-      "Resource": "arn:aws:lambda:ap-south-1:YOUR_ACCOUNT_ID:function:petticoat-dashboard-*"
+      "Resource": "arn:aws:lambda:ap-south-1:YOUR_ACCOUNT_ID:function:agewise-*"
     },
     {
       "Sid": "Logs",
@@ -138,7 +138,7 @@
         "scheduler:GetSchedule",
         "scheduler:DeleteSchedule"
       ],
-      "Resource": "arn:aws:scheduler:ap-south-1:YOUR_ACCOUNT_ID:schedule/default/petticoat-dashboard-*"
+      "Resource": "arn:aws:scheduler:ap-south-1:YOUR_ACCOUNT_ID:schedule/default/agewise-*"
     },
     {
       "Sid": "ChatApi",
@@ -174,7 +174,7 @@
         "dynamodb:UpdateContinuousBackups",
         "dynamodb:DescribeKinesisStreamingDestination"
       ],
-      "Resource": "arn:aws:dynamodb:ap-south-1:YOUR_ACCOUNT_ID:table/petticoat-dashboard-*"
+      "Resource": "arn:aws:dynamodb:ap-south-1:YOUR_ACCOUNT_ID:table/agewise-*"
     },
     {
       "Sid": "ChatApiKeyParameter",
@@ -184,7 +184,7 @@
         "ssm:GetParameter",
         "ssm:AddTagsToResource"
       ],
-      "Resource": "arn:aws:ssm:ap-south-1:YOUR_ACCOUNT_ID:parameter/petticoat-dashboard/*"
+      "Resource": "arn:aws:ssm:ap-south-1:YOUR_ACCOUNT_ID:parameter/agewise/*"
     },
     {
       "Sid": "WhoAmI",

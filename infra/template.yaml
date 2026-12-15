@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Public petticoat-demand dashboard. A private S3 bucket holds the static site and its data,
+  Public Agewise dashboard. A private S3 bucket holds the static site and its data,
   served worldwide through CloudFront (Origin Access Control). A Python Lambda, run monthly
   by EventBridge Scheduler, re-fetches female population by age band from the World Bank API,
   writes data/women_by_age.json to the bucket and invalidates the CloudFront cache.
@@ -22,7 +22,7 @@ Parameters:
     Default: Asia/Singapore
   AnthropicKeyParameterName:
     Type: String
-    Default: /petticoat-dashboard/anthropic-api-key
+    Default: /agewise/anthropic-api-key
     Description: SSM Parameter Store SecureString holding the Anthropic API key (create it before deploying).
   DailyBudgetUsd:
     Type: String
@@ -84,7 +84,7 @@ Resources:
     Properties:
       DistributionConfig:
         Enabled: true
-        Comment: Petticoat demand dashboard
+        Comment: Agewise dashboard
         DefaultRootObject: index.html
         HttpVersion: http2and3
         PriceClass: PriceClass_All
@@ -246,7 +246,7 @@ Resources:
   RefreshSchedule:
     Type: AWS::Scheduler::Schedule
     Properties:
-      Description: Monthly World Bank population refresh for the petticoat dashboard
+      Description: Monthly World Bank population refresh for the Agewise dashboard
       ScheduleExpression: !Ref ScheduleCron
       ScheduleExpressionTimezone: !Ref ScheduleTimezone
       FlexibleTimeWindow:

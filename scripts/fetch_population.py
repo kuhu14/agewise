@@ -18,7 +18,7 @@ def label(b):
 def get(url):
     for i in range(4):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "petticoat-dashboard-refresh"})
+            req = urllib.request.Request(url, headers={"User-Agent": "agewise-refresh"})
             return json.load(urllib.request.urlopen(req, timeout=60))
         except Exception:
             if i == 3:
