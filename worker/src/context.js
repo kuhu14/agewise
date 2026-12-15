@@ -84,9 +84,10 @@ export function buildDataText(M, fetched, product) {
   L.push("age group | ever married % | wear rate if married % | likelihood %");
   for (const r of M.likelihood.slice().sort((a, b) => a.band_start - b.band_start)) L.push(`${r.age_band} | ${r.ever_married_pct ?? "-"} | ${r.married_wear_rate_pct ?? "-"} | ${r.likelihood_pct}`);
   L.push("Country factors:");
-  L.push("country | Indian-origin people | female share | wedding activity (1-5) | uptake factor | note | source of population figures");
+  L.push("Uptake factor = 0.5 (occasion wear, estimate) x community-mix adjustment (Punjabi/Sikh women count at 30%, estimate) x birthplace adjustment (women born outside India count at 60%, estimate). The Punjabi/Sikh and born-in-India shares are measured. Wedding activity is context only and does not change the figures.");
+  L.push("country | Indian-origin people | female share | Punjabi/Sikh share | born in India share | uptake factor | wedding activity (1-5) | note | source of population figures | source of uptake shares");
   for (const f of M.factors) {
-    L.push(`${f.country} | ${f.indian_origin_people ?? "all women counted"} | ${f.female_share_of_indian_origin ?? "-"} | ${f.wedding_score} | ${f.wear_factor} | ${f.note} | ${f.source || "-"}`);
+    L.push(`${f.country} | ${f.indian_origin_people ?? "all women counted"} | ${f.female_share_of_indian_origin ?? "-"} | ${f.punjabi_sikh_share ?? "-"} | ${f.born_in_india_share ?? "-"} | ${f.wear_factor} | ${f.wedding_score} | ${f.note} | ${f.source || "-"} | ${f.uptake_source || "-"}`);
   }
   return L.join("\n");
 }
@@ -96,7 +97,7 @@ export const SYSTEM_PROMPT = `You answer questions on a public dashboard that es
 How the estimate works:
 - India: women in each 5-year age group x the likelihood for that age group.
 - Other countries: estimated women of Indian origin in each age group x the likelihood x the country's uptake factor. The diaspora is spread across age groups in the same proportions as the whole country, which is a simplification.
-- Population counts are real World Bank figures. Diaspora sizes and shares of women come from official counts where listed (see the source column). Likelihood by age is built from real marriage data (NFHS-5) times an estimated wear rate for married women. Wedding scores and uptake factors are estimates.
+- Population counts are real World Bank figures. Diaspora sizes and shares of women come from official counts where listed (see the source column). Likelihood by age is built from real marriage data (NFHS-5) times an estimated wear rate for married women. Uptake factors combine measured community and birthplace shares with three estimated settings. Wedding scores are estimates shown for context only.
 - Call the people counted "likely customers". If the data below has a PRODUCT line, you may name that product (for example "likely <product> customers"). If there is no PRODUCT line, call it "the product" and do not guess what it is.
 
 How to answer:

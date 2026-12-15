@@ -23,9 +23,30 @@ likely customers = women in the target group × likelihood for that age group ×
 
 - **Women in the target group.** In India this is every woman in the age group. Elsewhere it is women of Indian origin, estimated from the size of the diaspora and its share of women.
 - **Likelihood by age** ([site/data/age_likelihood.json](site/data/age_likelihood.json)) is the share of women in each age group likely to buy. It is built from real marriage data: the share of women who have ever married at each age ([NFHS-5, 2019–21](https://dhsprogram.com/pubs/pdf/FR375/FR375_II.pdf), via the DHS Program API; NFHS covers ages 15–49, so 99.5% is assumed from 50 up) × an estimated wear rate for married women (60% at 20–34, 70% at 35–49, 78% from 50), plus 3% of never-married women for occasional wear. The result is 0% under 15, 10% at 15–19, 38% at 20–24, 58% at 30–34, 69% at 35–49 and 78% from 50. The wear rates are the estimated part: no national survey measures them. Trade reports say sarees still dominate among middle-aged and older women and are giving way to salwar kameez and western wear among younger urban women, which is why the rate rises with age.
-- **Uptake factor** ([site/data/country_factors.json](site/data/country_factors.json)) scales the likelihood down outside India, where the product is bought mainly for weddings, festivals and other occasions rather than everyday use. The same file also holds the diaspora sizes and a wedding score for each country.
+- **Uptake factor** ([site/data/country_factors.json](site/data/country_factors.json)) scales the likelihood down outside India:
 
-Diaspora sizes and shares of women come from official counts (see Data sources). The likelihoods by age, wedding scores and uptake factors are estimates: no public survey measures them, so check them against sales or survey data before using them for real decisions. To model a different product, edit the two JSON files.
+  ```
+  uptake = 0.5 × (1 − Punjabi/Sikh share × 0.7) / (1 − 0.03 × 0.7) × (born-in-India share + born-abroad share × 0.6)
+  ```
+
+  - **0.5** (estimate): outside India the product is bought mainly for weddings, festivals and other occasions, not everyday use.
+  - **Community mix** (measured share, estimated weight): Punjabi and Sikh women mostly wear other traditional dress, so they count at 30%. It is compared with India, where about 3% speak Punjabi (Census 2011), so India stays at 1.
+  - **Birthplace** (measured share, estimated weight): women born outside India count at 60%.
+
+  | Country | Punjabi or Sikh | Born in India | Uptake | Sources |
+  |---|---|---|---|---|
+  | United States | 12% | 66% | 0.40 | ACS language data; Pew (ACS 2023) |
+  | United Kingdom | 27% | ~48% | 0.33 | Census 2021: 525,865 Sikhs; about 0.92M born in India |
+  | UAE | ~8% | ~100% | 0.48 | Indian embassy and remittance data (indicative) |
+  | Canada | 41% | ~75% | 0.33 | Census 2021: 771,790 Sikhs; StatCan language data |
+  | Singapore | 3.5% | 35% (estimate) | 0.37 | Census 2020: 12,589 Sikh Indians |
+  | Malaysia | ~5% | 7% | 0.31 | Community estimate of ~100K Sikhs; MEA count of non-resident Indians |
+  | Australia | 30% | 86% | 0.38 | Census 2021: 239,033 Punjabi speakers, 673,352 born in India |
+  | New Zealand | 16% | 73% | 0.40 | Census 2023: 16.4% speak Punjabi, 73% born overseas |
+
+  The same file also holds the diaspora sizes and a wedding activity score (1–5) for each country. The wedding score is an estimate shown for context only; it does not change the figures.
+
+Diaspora sizes and shares of women come from official counts (see Data sources). The wear rates, the three uptake settings and the wedding scores are estimates: no public survey measures them, so check them against sales or survey data before using them for real decisions. To model a different product, edit the two JSON files.
 
 **Product name** ([site/data/product.json](site/data/product.json)) names the product in a few places: the summary under the heading, the India and abroad tiles, the chart legend and the method notes. The AI chat uses it too. It is currently set to petticoats. Set `"name"` to `""` (or delete the file) and the whole site uses neutral wording ("likely customers").
 
