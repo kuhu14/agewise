@@ -69,7 +69,7 @@ Each run fetches the latest World Bank figures first, so the published dashboard
 python scripts/fetch_population.py
 ```
 
-To view the dashboard on your own computer, serve the `site/` folder with a local web server (for example `python -m http.server -d site`) and open http://localhost:8000. Opening `index.html` directly from disk does not work, because browsers block it from loading the data files.
+To view the dashboard on your own computer, serve the `site/` folder with a local web server (for example `python -m http.server 8765 -d site`) and open http://localhost:8765. Opening `index.html` directly from disk does not work, because browsers block it from loading the data files.
 
 ## AI chat (Claude)
 
