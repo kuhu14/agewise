@@ -11,6 +11,7 @@ Population figures come from the World Bank and refresh automatically every mont
 - A breakdown by age group for the selected country
 - How the number of women aged 30–64 has changed since 2000
 - The assumptions behind every estimate
+- **Ask the data:** a chat panel that answers questions such as "Which age group buys the most in Canada?" or "Compare the UK and Australia." It works out answers in the browser from the dashboard's own figures, by matching words in the question. No AI model is involved and nothing typed leaves the page.
 
 ## How the estimate works
 

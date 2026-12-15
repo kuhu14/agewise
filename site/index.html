@@ -41,6 +41,17 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 details summary{cursor:pointer;font-weight:600}
 details li{font-size:13px;color:var(--muted);max-width:80ch}
 footer{font-size:12px;color:var(--muted)}
+.chat-log{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto;margin:14px 0 12px}
+.chat-q{align-self:flex-end;max-width:85%;background:var(--accent-muted);border-radius:10px;padding:6px 12px;font-size:13px;font-weight:600}
+.chat-a{align-self:flex-start;max-width:85%;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;white-space:pre-wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{font:inherit;font-size:12px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:4px 10px;cursor:pointer}
+.chip:hover{color:var(--fg);border-color:var(--muted)}
+.chat-form{display:flex;gap:8px}
+.chat-form input{flex:1;min-width:0;font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.chat-form input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.chat-form button{font:inherit;font-size:14px;font-weight:600;border:0;border-radius:8px;padding:8px 18px;background:var(--fg);color:var(--bg);cursor:pointer}
+.chat-form button:disabled{opacity:.5;cursor:default}
 </style>
 </head>
 <body>
@@ -81,6 +92,17 @@ footer{font-size:12px;color:var(--muted)}
 <div class="chart" id="trend-chart"></div>
 </section>
 
+<section class="card" id="ask">
+<h2>Ask the data</h2>
+<p class="muted">Ask about a country, an age group, a comparison or a trend. Answers are worked out in your browser from the figures on this page, by matching words in your question. No AI model is involved and nothing you type leaves this page.</p>
+<div class="chat-log" id="chat-log" aria-live="polite"></div>
+<div class="chips" id="chat-chips"></div>
+<form class="chat-form" id="chat-form">
+<input type="text" id="chat-input" placeholder="Ask about a country, age group or trend…" aria-label="Your question" autocomplete="off" disabled>
+<button type="submit" id="chat-send" disabled>Ask</button>
+</form>
+</section>
+
 <section class="grid2" id="assumptions">
 <div class="card">
 <h2>Assumptions: diaspora and weddings</h2>
@@ -108,6 +130,7 @@ footer{font-size:12px;color:var(--muted)}
 <script>
 (function(){
 const NAMES={IND:'India',USA:'United States',GBR:'United Kingdom',ARE:'United Arab Emirates',CAN:'Canada',SGP:'Singapore',MYS:'Malaysia',AUS:'Australia',NZL:'New Zealand'};
+const THE=new Set(['USA','GBR','ARE']);const the=(iso)=>(THE.has(iso)?'the ':'')+NAMES[iso];
 const fmt=(n)=>{if(n==null||isNaN(n))return '—';const a=Math.abs(n);if(a>=1e9)return (n/1e9).toFixed(2)+'B';if(a>=1e8)return Math.round(n/1e6)+'M';if(a>=1e6)return (n/1e6).toFixed(1)+'M';if(a>=1e4)return Math.round(n/1e3)+'K';if(a>=1e3)return (n/1e3).toFixed(1)+'K';return String(Math.round(n));};
 const $=(id)=>document.getElementById(id);
 const state={iso3:'IND'};
@@ -136,7 +159,7 @@ function renderStatic(){
   const h=M.head;
   const lede=$('lede');lede.replaceChildren();
   const b=(t)=>{const e=document.createElement('b');e.textContent=t;return e;};
-  lede.append('About ',b(fmt(h.total)),' women across these nine countries are likely petticoat buyers, and ',b(Math.round(100*h.india/h.total)+'%'),' of them are in India. Outside India the biggest market is ',b(h.top?h.top.country:'—'),'. The largest single group of buyers is women aged ',b(h.peak),'.');
+  lede.append('About ',b(fmt(h.total)),' women across these nine countries are likely petticoat buyers, and ',b(Math.round(100*h.india/h.total)+'%'),' of them are in India. Outside India the biggest market is ',b(h.top?the(h.top.iso3):'—'),'. The largest single group of buyers is women aged ',b(h.peak),'.');
   $('t-year').textContent=h.year;
   $('k-india').textContent=fmt(h.india);$('k-abroad').textContent=fmt(h.abroad);
   $('k-top').textContent=h.top?h.top.country:'—';$('k-top-n').textContent=h.top?fmt(h.top.buyers):'—';$('k-peak').textContent=h.peak;
@@ -184,11 +207,159 @@ function renderSelected(){
      .on('pointerleave',()=>{tip.hidden=true;dot.style('display','none');});}
 }
 
+// ---- Ask the data: keyword-matched answers computed from M (no model, no network) ----
+const COUNTRY_PATTERNS=[
+  ['IND',/\bindia\b/],
+  ['USA',/\b(usa|united states|america|the us|u\.s\.?)(?![a-z])/],
+  ['GBR',/\b(uk|u\.k\.|united kingdom|britain|great britain|england|british)\b/],
+  ['ARE',/\b(uae|u\.a\.e\.|emirates|dubai|abu dhabi)\b/],
+  ['CAN',/\bcanad/],
+  ['SGP',/\bsingapore/],
+  ['MYS',/\bmalaysia/],
+  ['AUS',/\baustralia/],
+  ['NZL',/\b(new zealand|nz)\b/],
+];
+function findCountries(raw){
+  const q=raw.toLowerCase().replace(/\b(outside( of)?|other than|except|excluding|apart from|besides|beyond) india\b/g,' abroad '),hits=[];
+  COUNTRY_PATTERNS.forEach(([iso,re])=>{const m=q.match(re);if(m)hits.push([m.index,iso]);});
+  if(/\bUS\b/.test(raw)&&!hits.some(h=>h[1]==='USA'))hits.push([raw.search(/\bUS\b/),'USA']);
+  return hits.sort((a,b)=>a[0]-b[0]).map(h=>h[1]);
+}
+function findAges(q){
+  let m;
+  if((m=q.match(/\b(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})\b/)))return [+m[1],+m[2]];
+  if((m=q.match(/\b(\d)0s\b/)))return [+m[1]*10,+m[1]*10+9];
+  if((m=q.match(/\b(\d{1,2})\s*\+|\b(?:over|above|older than)\s+(\d{1,2})\b/)))return [+(m[1]||m[2]),200];
+  if((m=q.match(/\b(?:under|below|younger than)\s+(\d{1,2})\b/)))return [0,+m[1]-1];
+  if((m=q.match(/\b(?:aged?|ages)\s+(\d{1,2})\b|\b(\d{1,2})[- ]?(?:year[- ]olds?|years? old|yo)\b/)))return [+(m[1]||m[2]),+(m[1]||m[2])];
+  return null;
+}
+const pct=(a,b)=>(b?(100*(a-b)/b):0);
+const signed=(p)=>(p>=0?'+':'')+p.toFixed(1)+'%';
+function countryRow(iso){return M.totals.find(r=>r.iso3===iso);}
+function bandsOf(iso){return M.buyers.filter(r=>r.iso3===iso).sort((a,b)=>a.band_start-b.band_start);}
+function baseOf(r){return r.iso3==='IND'?r.women:r.indian_origin_women;}
+function factorOf(iso){return M.factors.find(f=>f.iso3===iso)||{};}
+function peakBand(iso){return bandsOf(iso).slice().sort((a,b)=>b.buyers-a.buyers)[0];}
+function rankAbroad(iso){return M.totals.filter(r=>r.iso3!=='IND').findIndex(r=>r.iso3===iso)+1;}
+
+function countrySummary(iso){
+  const t=countryRow(iso),p=peakBand(iso),f=factorOf(iso);
+  if(iso==='IND')return `India (${t.year}): about ${fmt(t.buyers)} likely buyers among ${fmt(t.indian_origin_women)} women.\nLargest group: women aged ${p.age_band} (${fmt(p.buyers)} likely buyers).\nEvery woman in India is counted, with a wear factor of 1, because the saree is everyday wear for many adult women.`;
+  return `${t.country} (${t.year}): about ${fmt(t.buyers)} likely buyers among an estimated ${fmt(t.indian_origin_women)} women of Indian origin.\nLargest group: women aged ${p.age_band} (${fmt(p.buyers)} likely buyers).\nRank outside India: ${rankAbroad(iso)} of 8.\nWear factor ${f.wear_factor}, wedding activity ${f.wedding_score}/5: ${f.note}.`;
+}
+function compare(isos){
+  const rows=isos.map(countryRow);
+  const lines=rows.map(t=>`• ${t.country}: ${fmt(t.buyers)} likely buyers among ${fmt(t.indian_origin_women)} ${t.iso3==='IND'?'women':'Indian-origin women'}, largest group aged ${peakBand(t.iso3).age_band}`);
+  const [a,b]=rows.slice().sort((x,y)=>y.buyers-x.buyers);
+  const ratio=b.buyers?a.buyers/b.buyers:0;
+  const cap=(t)=>t.charAt(0).toUpperCase()+t.slice(1);
+  lines.push(ratio>=1.95?`${cap(the(a.iso3))} has about ${ratio>=10?Math.round(ratio):Math.round(ratio*10)/10} times as many likely buyers as ${the(b.iso3)}.`:`${cap(the(a.iso3))} has ${Math.round(pct(a.buyers,b.buyers))}% more likely buyers than ${the(b.iso3)}.`);
+  if(isos.includes('IND'))lines.push('India counts all women; the other countries count only women of Indian origin.');
+  return lines.join('\n');
+}
+function trend(iso,year){
+  const rows=M.trend.filter(r=>r.iso3===iso).sort((a,b)=>a.year-b.year);
+  const first=rows[0],last=rows[rows.length-1],name=the(iso);
+  const lines=[];
+  if(year){
+    const r=rows.find(x=>x.year===year);
+    if(!r)return `The figures for ${name} cover ${first.year} to ${last.year}, so there is nothing for ${year}.`;
+    lines.push(`Women aged 30–64 in ${name}: ${fmt(r.core)} in ${year}, ${fmt(last.core)} in ${last.year} (${signed(pct(last.core,r.core))}).`);
+  }else{
+    lines.push(`Women aged 30–64 in ${name} went from ${fmt(first.core)} in ${first.year} to ${fmt(last.core)} in ${last.year} (${signed(pct(last.core,first.core))}).`);
+    const mid=rows.find(x=>x.year===last.year-5);
+    if(mid)lines.push(`Over the last five years: ${signed(pct(last.core,mid.core))}.`);
+  }
+  lines.push('This counts all women in the country, not only those of Indian origin. Change the country in the "By age" chart to see the line.');
+  return lines.join('\n');
+}
+function ageAnswer(isos,lo,hi){
+  const inRange=r=>r.band_start+4>=lo&&r.band_start<=hi;
+  const label=hi>=200?`${lo}+`:lo===hi?`${lo}`:`${lo}–${hi}`;
+  const likes=M.likelihood.filter(inRange).map(r=>r.likelihood_pct);
+  if(!likes.length)return `There is no age group matching ${label}. The age groups run from 0-4 to 80+.`;
+  const likeTxt=Math.min(...likes)===Math.max(...likes)?`${likes[0]}%`:`${Math.min(...likes)}–${Math.max(...likes)}%`;
+  const bands=M.likelihood.filter(inRange).map(r=>r.age_band);
+  const span=bands.length>1?`${bands[0]} to ${bands[bands.length-1]}`:bands[0];
+  if(!isos.length){
+    const all=M.buyers.filter(inRange),ind=all.filter(r=>r.iso3==='IND');
+    return `Ages ${label} (age groups ${span}), all nine countries: about ${fmt(d3.sum(all,r=>r.buyers))} likely buyers, ${fmt(d3.sum(ind,r=>r.buyers))} of them in India.\nAssumed likelihood at these ages: ${likeTxt} in India, lower elsewhere (times each country's wear factor).`;
+  }
+  return isos.map(iso=>{
+    const rs=bandsOf(iso).filter(inRange),f=factorOf(iso);
+    return `Ages ${label} in ${the(iso)} (age groups ${span}): ${fmt(d3.sum(rs,r=>r.buyers))} likely buyers among ${fmt(d3.sum(rs,baseOf))} ${iso==='IND'?'women':'Indian-origin women'}.\nAssumed likelihood: ${likeTxt}${iso==='IND'?'':`, times a wear factor of ${f.wear_factor}`}.`;
+  }).join('\n\n');
+}
+function topAges(iso){
+  if(!iso){
+    const g=d3.rollups(M.buyers,v=>d3.sum(v,r=>r.buyers),r=>r.age_band).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    return `Across all nine countries, the age groups with the most likely buyers are:\n${g.map(([b,n],i)=>`${i+1}. ${b}: ${fmt(n)}`).join('\n')}\nNo buyers are assumed under 15, and likelihood peaks at 75% between 45 and 69. There are fewer women in those older groups, so the largest buyer groups are younger.`;
+  }
+  const top=bandsOf(iso).slice().sort((a,b)=>b.buyers-a.buyers).slice(0,3);
+  return `In ${the(iso)}, the age groups with the most likely buyers are:\n${top.map((r,i)=>`${i+1}. ${r.age_band}: ${fmt(r.buyers)}`).join('\n')}`;
+}
+function ranking(smallest){
+  const rows=M.totals.filter(r=>r.iso3!=='IND');
+  const lines=rows.map((r,i)=>`${i+1}. ${r.country}: ${fmt(r.buyers)}`);
+  const head=smallest?`The smallest market outside India is ${the(rows[rows.length-1].iso3)}.`:`The biggest market outside India is ${the(rows[0].iso3)}.`;
+  return `${head} Likely buyers by country, latest year:\n${lines.join('\n')}\nIndia, with ${fmt(countryRow('IND').buyers)}, is far larger than all of these together.`;
+}
+function overview(){
+  const h=M.head;
+  return `About ${fmt(h.total)} likely buyers across the nine countries (${h.year}): ${fmt(h.india)} in India and ${fmt(h.abroad)} in the other eight. The biggest market outside India is ${the(h.top.iso3)}, and the largest age group is ${h.peak}.`;
+}
+function answer(raw){
+  const q=raw.toLowerCase().replace(/[’']/g,"'");
+  const isos=findCountries(raw),ages=findAges(q),ym=q.match(/\b(19\d\d|20\d\d)\b/),year=ym?+ym[1]:null;
+  const latest=M.head.year;
+  if(/forecast|predict|projection|future|next year|in \d+ years|will (be|grow|there)/.test(q)||(year&&year>latest))
+    return `The dashboard has no forecasts. Its population figures run from 2000 to ${latest}, the latest year the World Bank reports. Ask how a country has changed since 2000 to see the trend so far.`;
+  if(/price|cost|revenue|sales (figure|number|data)|profit|margin|brand|competitor|fabric|cotton|size|colou?r/.test(q))
+    return 'That is not in this dashboard. It only estimates how many women are likely to buy or wear petticoats, by country and age. It has no prices, sales, brands or product details.';
+  if(/calculat|computed|method|assumption|formula|wear factor|how (does|do|is|are) (this|it|the estimate|these)|how.*estimat/.test(q))
+    return `How the estimate works:\n• India: women in each age group × the likelihood for that age group.\n• Other countries: women of Indian origin in each age group × the likelihood × the country's wear factor. The wear factor is lower than India's because outside India most women wear sarees for weddings, festivals and temple visits, not every day.\n• Population counts are World Bank figures. Likelihoods, diaspora sizes, wedding scores and wear factors are estimates, listed in the Assumptions tables.${isos.length===1&&isos[0]!=='IND'?`\n${the(isos[0]).replace(/^t/,'T')}'s wear factor is ${factorOf(isos[0]).wear_factor}.`:''}`;
+  if(/source|where.*(data|figures|numbers)|world bank|refresh|updat|how (old|recent|current)|latest data/.test(q))
+    return `Population counts come from the World Bank (UN World Population Prospects), female population by 5-year age group. They are re-fetched on the 1st of every month; the latest year is ${latest}, last fetched ${$('t-fetched').textContent}. The likelihoods and diaspora figures are estimates.`;
+  if(/wedding/.test(q)){
+    const rows=M.factors.slice().sort((a,b)=>b.wedding_score-a.wedding_score);
+    return `Wedding activity (1–5) rates how often Indian weddings, including destination weddings, happen in each country:\n${rows.map(r=>`• ${r.country}: ${r.wedding_score}`).join('\n')}\nCountries with more weddings get a higher wear factor.`;
+  }
+  if(isos.length>=2&&!ages)return compare(isos);
+  if(/trend|grow|grew|growth|chang|since|over time|increas|decreas|declin|ris(e|ing)|fall|fell|history|over the years|compared to (19|20)\d\d/.test(q)||year)
+    return trend(isos[0]||'IND',year);
+  if(ages)return ageAnswer(isos,ages[0],ages[1]);
+  if(/\bage|peak|oldest|youngest|generation/.test(q))return topAges(isos[0]);
+  if(/smallest|least|lowest|fewest/.test(q)&&!isos.length)return ranking(true);
+  if(/biggest|largest|top|rank|most|best market|which countr|where (should|to|are)|outside india|abroad|diaspora|overseas/.test(q)&&!isos.length)return ranking(false);
+  if(isos.length===1)return countrySummary(isos[0]);
+  if(/total|how many|overall|all (nine |9 )?countries|altogether|summary|summar|overview/.test(q))return overview();
+  return `I can answer questions about the nine countries on this dashboard (India, United States, United Kingdom, UAE, Canada, Singapore, Malaysia, Australia and New Zealand): likely buyers, age groups, comparisons, changes since 2000 and how the estimate works.\n\n${overview()}\n\nTry "Which age group buys the most in Canada?" or "Compare the UK and Australia."`;
+}
+const CHAT_PROMPTS=['Which age group buys the most in the United States?','Compare the UK and Canada.','How have women aged 30–64 in India changed since 2000?','Which country outside India is the biggest market?','How many likely buyers are aged 40–49 in Malaysia?','How is the estimate calculated?'];
+function initChat(){
+  const log=$('chat-log'),input=$('chat-input'),send=$('chat-send'),form=$('chat-form');
+  const intro=document.createElement('p');intro.className='muted';intro.textContent='Try one of the questions below, or type your own.';log.append(intro);
+  function ask(text){
+    const t=(text||'').trim();if(!t)return;
+    intro.remove();
+    const qe=document.createElement('div');qe.className='chat-q';qe.textContent=t;
+    const ae=document.createElement('div');ae.className='chat-a';
+    try{ae.textContent=answer(t);}catch(e){ae.textContent='Sorry, I could not work that out. Try asking about one country or age group.';}
+    log.append(qe,ae);log.scrollTop=log.scrollHeight;input.value='';send.disabled=true;
+  }
+  $('chat-chips').replaceChildren(...CHAT_PROMPTS.map(p=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=p;b.addEventListener('click',()=>ask(p));return b;}));
+  input.disabled=false;
+  input.addEventListener('input',()=>{send.disabled=!input.value.trim();});
+  form.addEventListener('submit',e=>{e.preventDefault();ask(input.value);});
+  window.__askData=answer; // for testing in the console
+}
+
 Promise.all(['data/women_by_age.json','data/age_likelihood.json','data/country_factors.json'].map(u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(u);return r.json();})))
 .then(([w,l,f])=>{
   M=model(w.rows,l,f);
   $('t-fetched').textContent=w.fetched?new Date(w.fetched).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'—';
-  renderStatic();renderSelected();
+  renderStatic();renderSelected();initChat();
   $('country-select').addEventListener('change',e=>{state.iso3=e.target.value;renderSelected();});
   let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(renderSelected,120);}).observe(document.querySelector('.pt'));
 })
