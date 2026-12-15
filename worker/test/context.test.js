@@ -1,0 +1,42 @@
+// Checks the Worker's data block matches the dashboard's figures, and the request checks.
+// Run: npm test   (reads the data files from ../site/data)
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { computeModel, buildDataText } from "../src/context.js";
+import { validateMessages, costUsd } from "../src/limits.js";
+
+const read = (p) => JSON.parse(readFileSync(new URL(`../../site/data/${p}`, import.meta.url), "utf8"));
+const w = read("women_by_age.json"), l = read("age_likelihood.json"), f = read("country_factors.json");
+const M = computeModel(w.rows, l, f);
+
+const total = M.totals.reduce((a, t) => a + t.buyers, 0);
+const ind = M.totals.find((t) => t.iso3 === "IND").buyers;
+assert.equal(M.totals.length, 9);
+assert.equal(M.totals[0].iso3, "IND");
+assert.equal(M.totals[1].iso3, "USA", "biggest market outside India");
+assert.ok(Math.abs(total / 1e6 - 288) < 1, `total ~288M, got ${total}`);
+assert.ok(Math.abs(ind / 1e6 - 286) < 1, `India ~286M, got ${ind}`);
+const usa = M.totals.find((t) => t.iso3 === "USA").buyers;
+assert.ok(Math.abs(usa / 1e3 - 570) < 5, `USA ~570K, got ${usa}`);
+
+const text = buildDataText(M, w.fetched);
+assert.equal(text, buildDataText(computeModel(w.rows, l, f), w.fetched), "data block is stable");
+console.log(`data block: ${text.length} chars, ~${Math.round(text.length / 3.5)} tokens`);
+
+const q = (c) => ({ role: "user", content: c }), a = (c) => ({ role: "assistant", content: c });
+assert.deepEqual(validateMessages([q(" hi ")]), [q("hi")]);
+assert.equal(typeof validateMessages([]), "string");
+assert.equal(typeof validateMessages([a("x")]), "string");
+assert.equal(typeof validateMessages([q("x".repeat(501))]), "string");
+assert.equal(typeof validateMessages([q("a"), a("b")]), "string", "must end with a question");
+assert.equal(typeof validateMessages([q("a"), q("b")]), "string", "roles must alternate");
+assert.equal(typeof validateMessages([null, q("a")]), "object");
+const long = [q("1"), a("1"), q("2"), a("2"), q("3"), a("3"), q("4"), a("4"), q("5")];
+const kept = validateMessages(long);
+assert.equal(kept.length, 5, "keeps the last 3 questions + 2 answers");
+assert.equal(kept[0].content, "3");
+assert.equal(validateMessages([q("a"), a("y".repeat(5000)), q("b")])[1].content.length, 4000);
+
+assert.equal(costUsd({ input_tokens: 1e6 }), 5);
+assert.equal(costUsd({ cache_read_input_tokens: 1e6, output_tokens: 1e6 }), 25.5);
+console.log("all checks passed");

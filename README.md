@@ -11,7 +11,7 @@ Population figures come from the World Bank and refresh automatically every mont
 - A breakdown by age group for the selected country
 - How the number of women aged 30–64 has changed since 2000
 - The assumptions behind every estimate
-- **Ask the data:** a chat panel that answers questions such as "Which age group buys the most in Canada?" or "Compare the UK and Australia." It works out answers in the browser from the dashboard's own figures, by matching words in the question. No AI model is involved and nothing typed leaves the page.
+- **Ask the data:** a chat panel that answers questions such as "Which age group buys the most in Canada?" or "Compare the UK and Australia." Once the AI chat proxy is set up (see [AI chat](#ai-chat-claude)), Claude answers from the dashboard's figures. Until then, or if the proxy is unreachable or has hit its daily limit, the page answers by matching words in the question against the same figures.
 
 ## How the estimate works
 
@@ -39,6 +39,11 @@ site/
   data/age_likelihood.json   likelihood by age group
   data/country_factors.json  diaspora sizes, wedding scores and wear factors
   data/women_by_age.json     female population by country, year and age group (World Bank)
+worker/                      AI chat proxy (Cloudflare Worker) that asks Claude
+  src/index.js               request handling, daily spend cap, per-visitor limit
+  src/context.js             the data and instructions Claude answers from
+  src/limits.js              request checks and cost accounting
+  test/context.test.js       checks (npm test)
 scripts/
   fetch_population.py        refreshes women_by_age.json from the World Bank
 .github/workflows/pages.yml  publishes site/ to GitHub Pages
@@ -63,6 +68,33 @@ python scripts/fetch_population.py
 ```
 
 To view the dashboard on your own computer, serve the `site/` folder with a local web server (for example `python -m http.server -d site`) and open http://localhost:8000. Opening `index.html` directly from disk does not work, because browsers block it from loading the data files.
+
+## AI chat (Claude)
+
+The chat panel can send questions to Claude through a small proxy in [worker/](worker/), which runs as a Cloudflare Worker (free plan is enough).
+
+- The Anthropic API key is stored as a secret in the Worker. It never reaches the browser.
+- The Worker loads the dashboard's data files from GitHub Pages and gives Claude the same figures the charts use, with instructions to answer only from them.
+- Model: Claude Opus 5.5 at low effort, with Anthropic's server-side fallback turned on in case a request is declined.
+- **Daily spend cap:** the Worker adds up the cost of every answer, priced at or above Anthropic's rates, and stops calling Claude once the day's total reaches `DAILY_BUDGET_USD` (default $1.00, resetting at midnight UTC). Each visitor is also limited to `PER_VISITOR_DAILY_QUESTIONS` (default 20) a day. Both are set in [worker/wrangler.toml](worker/wrangler.toml). The counters use Workers KV, which can lag by a few seconds, so a burst of simultaneous questions can go slightly over the cap. Set a monthly spend limit in the Anthropic Console as a hard backstop.
+- Only pages listed in `ALLOWED_ORIGINS` can use the proxy.
+- When the cap is reached or the proxy can't be reached, the page shows its keyword-matched answer with a short note.
+
+### Setting it up
+
+You need a Cloudflare account and an Anthropic API key (from the Anthropic Console, under API keys). From the `worker/` folder:
+
+```bash
+npm install
+npx wrangler login                          # opens Cloudflare in your browser
+npx wrangler kv namespace create CHAT_KV    # paste the id it prints into wrangler.toml
+npx wrangler secret put ANTHROPIC_API_KEY   # paste your key when asked
+npx wrangler deploy                         # prints the Worker's address
+```
+
+Then set `CHAT_API_URL` near the end of [site/index.html](site/index.html) to the Worker's address and push. GitHub Pages republishes the dashboard with the AI chat turned on.
+
+To change the cap later, edit `DAILY_BUDGET_USD` in `wrangler.toml` and run `npx wrangler deploy` again.
 
 ## Hosting on AWS (alternative)
 

@@ -1,0 +1,21 @@
+name = "petticoat-chat"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Where the dashboard and its data files are published.
+DATA_BASE_URL = "https://kuhu14.github.io/petticoat-dashboard"
+# Pages allowed to call this proxy (comma-separated).
+ALLOWED_ORIGINS = "https://kuhu14.github.io,http://localhost:8000,http://127.0.0.1:8000"
+# Most the chat may spend per day (UTC), in US dollars, across all visitors.
+DAILY_BUDGET_USD = "1.00"
+# Most questions one visitor (IP address) may ask per day.
+PER_VISITOR_DAILY_QUESTIONS = "20"
+
+# Daily spend and per-visitor counts. Create with:
+#   npx wrangler kv namespace create CHAT_KV
+# then paste the id it prints below.
+[[kv_namespaces]]
+binding = "CHAT_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
