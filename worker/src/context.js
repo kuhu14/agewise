@@ -80,8 +80,9 @@ export function buildDataText(M, fetched, product) {
   }
   L.push("");
   L.push("ASSUMPTIONS (estimates, not official data)");
-  L.push("Likelihood by age (share of women in India likely to buy, %):");
-  L.push(M.likelihood.slice().sort((a, b) => a.band_start - b.band_start).map((r) => `${r.age_band}=${r.likelihood_pct}`).join(", "));
+  L.push("Likelihood by age (share of women in India likely to buy, %). Built from the share of women ever married (NFHS-5 survey, 2019-21; 99.5% assumed from 50 up) x an estimated wear rate for married women, plus 3% of never-married women:");
+  L.push("age group | ever married % | wear rate if married % | likelihood %");
+  for (const r of M.likelihood.slice().sort((a, b) => a.band_start - b.band_start)) L.push(`${r.age_band} | ${r.ever_married_pct ?? "-"} | ${r.married_wear_rate_pct ?? "-"} | ${r.likelihood_pct}`);
   L.push("Country factors:");
   L.push("country | Indian-origin people | female share | wedding activity (1-5) | uptake factor | note | source of population figures");
   for (const f of M.factors) {
@@ -95,7 +96,7 @@ export const SYSTEM_PROMPT = `You answer questions on a public dashboard that es
 How the estimate works:
 - India: women in each 5-year age group x the likelihood for that age group.
 - Other countries: estimated women of Indian origin in each age group x the likelihood x the country's uptake factor. The diaspora is spread across age groups in the same proportions as the whole country, which is a simplification.
-- Population counts are real World Bank figures. Diaspora sizes and shares of women come from official counts where listed (see the source column). Likelihoods by age, wedding scores and uptake factors are estimates.
+- Population counts are real World Bank figures. Diaspora sizes and shares of women come from official counts where listed (see the source column). Likelihood by age is built from real marriage data (NFHS-5) times an estimated wear rate for married women. Wedding scores and uptake factors are estimates.
 - Call the people counted "likely customers". If the data below has a PRODUCT line, you may name that product (for example "likely <product> customers"). If there is no PRODUCT line, call it "the product" and do not guess what it is.
 
 How to answer:

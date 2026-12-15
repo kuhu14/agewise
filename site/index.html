@@ -38,7 +38,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:600}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-@media (min-width:900px){#assumptions{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+#assumptions{grid-template-columns:minmax(0,1fr)}
+#assumptions .card:last-child table{max-width:640px}
 #assumptions .card:first-child td:last-child{min-width:13rem}
 .err{color:var(--bad)}
 details summary{cursor:pointer;font-weight:600}
@@ -64,7 +65,7 @@ footer{font-size:12px;color:var(--muted)}
 <h1>Agewise</h1>
 <p class="tagline">Find your people, by age and country</p>
 <p class="lede" id="lede">Loading the latest figures…</p>
-<p class="muted">Population counts: World Bank (UN World Population Prospects), latest year <span id="t-year">—</span>, refreshed automatically each month (last fetched <span id="t-fetched">—</span>). Diaspora sizes come from national censuses and India's Ministry of External Affairs. How likely each age group is to buy is an estimate, listed under Assumptions.</p>
+<p class="muted">Population counts: World Bank (UN World Population Prospects), latest year <span id="t-year">—</span>, refreshed automatically each month (last fetched <span id="t-fetched">—</span>). Diaspora sizes come from national censuses and India's Ministry of External Affairs. How likely each age group is to buy is built from national marriage data (NFHS-5) and an estimated wear rate, listed under Assumptions.</p>
 </header>
 
 <div class="tiles">
@@ -116,8 +117,8 @@ footer{font-size:12px;color:var(--muted)}
 </div>
 <div class="card">
 <h2>Assumptions: likelihood by age</h2>
-<p class="muted">Estimated share of women in India in each age group likely to buy. Other countries use this times their uptake factor.</p>
-<div class="table-wrap"><table><thead><tr><th>Age</th><th class="n">Likelihood (%)</th></tr></thead><tbody id="likelihood-body"></tbody></table></div>
+<p class="muted">Share of women in India in each age group likely to buy. Built from the share who have ever married (NFHS-5, 2019–21) × an estimated wear rate for married women at that age (wear rate %), plus 3% of women who have never married. Other countries use this times their uptake factor.</p>
+<div class="table-wrap"><table><thead><tr><th>Age</th><th class="n">Ever married %</th><th class="n">Wear rate %</th><th class="n">Likelihood %</th></tr></thead><tbody id="likelihood-body"></tbody></table></div>
 </div>
 </section>
 
@@ -125,11 +126,11 @@ footer{font-size:12px;color:var(--muted)}
 <ul>
 <li>India: women in each age band × likelihood for that band.</li>
 <li>Other countries: women in each age band × share of the country's women who are of Indian origin × likelihood for that band × the country's uptake factor. The uptake factor is lower than India's because outside India the product is bought mainly for weddings, festivals and other occasions, not everyday use.</li>
-<li>Population counts are real World Bank figures, re-fetched on the 1st of each month. Diaspora sizes and shares of women come from official counts (sources in the Assumptions table). Likelihoods by age, wedding scores and uptake factors are estimates: no public survey measures them, so replace them with your own sales or survey data when you can.</li>
+<li>Population counts are real World Bank figures, re-fetched on the 1st of each month. Diaspora sizes and shares of women come from official counts (sources in the Assumptions table). Likelihood by age follows the share of women who have ever married (NFHS-5); the wear rate for married women, the wedding scores and the uptake factors are estimates: no public survey measures them, so replace them with your own sales or survey data when you can.</li>
 <li>Diaspora sizes are spread across age bands in the same proportions as the whole country, which is a simplification: diaspora communities are often younger.</li>
 <li><span id="product-note"></span>To model a different product, change the name in <code>data/product.json</code> (leave it empty to keep the page neutral), change the likelihoods in <code>data/age_likelihood.json</code> and the factors in <code>data/country_factors.json</code>. Regional differences inside India are not modelled.</li>
 </ul></details>
-<footer>Data: World Bank Open Data (CC BY 4.0); diaspora figures from national censuses and India's Ministry of External Affairs. Likelihoods and uptake factors are estimates.</footer>
+<footer>Data: World Bank Open Data (CC BY 4.0); diaspora figures from national censuses and India's Ministry of External Affairs; marriage data from NFHS-5 (2019–21). Wear rates and uptake factors are estimates.</footer>
 </main>
 
 <script>
@@ -177,7 +178,7 @@ function renderStatic(){
   const rows=M.totals.filter(r=>r.iso3!=='IND'), max=d3.max(rows,r=>r.buyers)||1;
   $('abroad-bars').replaceChildren(...rows.map(r=>{const row=document.createElement('div');row.className='bar';const n=document.createElement('span');n.textContent=r.country;const t=document.createElement('div');const f=document.createElement('div');f.className='bar-fill';f.style.width=(100*r.buyers/max)+'%';t.append(f);const v=document.createElement('span');v.className='num';v.textContent=fmt(r.buyers);row.append(n,t,v);return row;}));
   $('factors-body').replaceChildren(...M.factors.map(r=>{const tr=document.createElement('tr');[[r.country],[r.indian_origin_people==null?'All women':fmt(r.indian_origin_people),'n'],[String(r.wedding_score),'n'],[String(r.wear_factor),'n'],[r.note]].forEach(([t,c])=>{const td=document.createElement('td');if(c)td.className=c;td.textContent=t;tr.append(td);});if(r.source){const sd=document.createElement('div');sd.className='muted';sd.style.marginTop='3px';sd.style.fontSize='12px';sd.textContent='Source: '+r.source;tr.lastChild.append(sd);}return tr;}));
-  $('likelihood-body').replaceChildren(...M.likelihood.slice().sort((a,b)=>a.band_start-b.band_start).map(r=>{const tr=document.createElement('tr');const a=document.createElement('td');a.textContent=r.age_band;const c=document.createElement('td');c.className='n';c.textContent=r.likelihood_pct;tr.append(a,c);return tr;}));
+  $('likelihood-body').replaceChildren(...M.likelihood.slice().sort((a,b)=>a.band_start-b.band_start).map(r=>{const tr=document.createElement('tr');const a=document.createElement('td');a.style.whiteSpace='nowrap';a.textContent=r.age_band;tr.append(a);[r.ever_married_pct,r.married_wear_rate_pct,r.likelihood_pct].forEach(v=>{const c=document.createElement('td');c.className='n';c.textContent=v==null?'—':v;tr.append(c);});return tr;}));
 }
 
 function labelWidth(svg,labels){const g=svg.append('g');let w=0;labels.forEach(t=>{w=Math.max(w,g.append('text').text(t).node().getComputedTextLength());});g.remove();return w;}
@@ -311,7 +312,7 @@ function ageAnswer(isos,lo,hi){
 function topAges(iso){
   if(!iso){
     const g=d3.rollups(M.buyers,v=>d3.sum(v,r=>r.buyers),r=>r.age_band).sort((a,b)=>b[1]-a[1]).slice(0,3);
-    return `Across all nine countries, the age groups with the most likely customers are:\n${g.map(([b,n],i)=>`${i+1}. ${b}: ${fmt(n)}`).join('\n')}\nNo customers are assumed under 15, and likelihood peaks at 75% between 45 and 69. There are fewer women in those older groups, so the largest customer groups are younger.`;
+    return `Across all nine countries, the age groups with the most likely customers are:\n${g.map(([b,n],i)=>`${i+1}. ${b}: ${fmt(n)}`).join('\n')}\nNo customers are assumed under 15. Likelihood follows marriage: ${M.likelihood.find(r=>r.age_band==='20-24').likelihood_pct}% at 20-24, ${M.likelihood.find(r=>r.age_band==='30-34').likelihood_pct}% at 30-34 and ${d3.max(M.likelihood,r=>r.likelihood_pct)}% from 50 up. There are fewer women in the older groups, so the largest customer groups are younger.`;
   }
   const top=bandsOf(iso).slice().sort((a,b)=>b.buyers-a.buyers).slice(0,3);
   return `In ${the(iso)}, the age groups with the most likely customers are:\n${top.map((r,i)=>`${i+1}. ${r.age_band}: ${fmt(r.buyers)}`).join('\n')}`;
@@ -335,9 +336,9 @@ function answer(raw){
   if(/price|cost|revenue|sales (figure|number|data)|profit|margin|brand|competitor|fabric|cotton|size|colou?r/.test(q))
     return 'That is not in this dashboard. It only estimates how many women are likely to buy, by country and age. It has no prices, sales, brands or product details.';
   if(/calculat|computed|method|assumption|formula|uptake factor|how (does|do|is|are) (this|it|the estimate|these)|how.*estimat/.test(q))
-    return `How the estimate works:\n• India: women in each age group × the likelihood for that age group.\n• Other countries: women of Indian origin in each age group × the likelihood × the country's uptake factor. The uptake factor is lower than India's because outside India the product is bought mainly for weddings, festivals and other occasions, not everyday use.\n• Population counts are World Bank figures. Diaspora sizes come from national censuses and India's Ministry of External Affairs. Likelihoods by age, wedding scores and uptake factors are estimates, listed in the Assumptions tables.${isos.length===1&&isos[0]!=='IND'?`\n${the(isos[0]).replace(/^t/,'T')}'s uptake factor is ${factorOf(isos[0]).wear_factor}.`:''}`;
+    return `How the estimate works:\n• India: women in each age group × the likelihood for that age group.\n• Other countries: women of Indian origin in each age group × the likelihood × the country's uptake factor. The uptake factor is lower than India's because outside India the product is bought mainly for weddings, festivals and other occasions, not everyday use.\n• Population counts are World Bank figures. Diaspora sizes come from national censuses and India's Ministry of External Affairs. Likelihood by age is built from real marriage data (NFHS-5) times an estimated wear rate. Wedding scores and uptake factors are estimates. All are listed in the Assumptions tables.${isos.length===1&&isos[0]!=='IND'?`\n${the(isos[0]).replace(/^t/,'T')}'s uptake factor is ${factorOf(isos[0]).wear_factor}.`:''}`;
   if(/source|where.*(data|figures|numbers)|world bank|refresh|updat|how (old|recent|current)|latest data/.test(q))
-    return `Population counts come from the World Bank (UN World Population Prospects), female population by 5-year age group. They are re-fetched on the 1st of every month; the latest year is ${latest}, last fetched ${$('t-fetched').textContent}. Diaspora sizes come from national censuses and India's Ministry of External Affairs (sources in the Assumptions table). The likelihoods by age and uptake factors are estimates.`;
+    return `Population counts come from the World Bank (UN World Population Prospects), female population by 5-year age group. They are re-fetched on the 1st of every month; the latest year is ${latest}, last fetched ${$('t-fetched').textContent}. Diaspora sizes come from national censuses and India's Ministry of External Affairs (sources in the Assumptions table). Likelihood by age uses NFHS-5 marriage data with an estimated wear rate; the uptake factors are estimates.`;
   if(/wedding/.test(q)){
     const rows=M.factors.slice().sort((a,b)=>b.wedding_score-a.wedding_score);
     return `Wedding activity (1–5) rates how often Indian weddings, including destination weddings, happen in each country:\n${rows.map(r=>`• ${r.country}: ${r.wedding_score}`).join('\n')}\nCountries with more weddings get a higher uptake factor.`;

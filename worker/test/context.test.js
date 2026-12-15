@@ -14,10 +14,10 @@ const ind = M.totals.find((t) => t.iso3 === "IND").buyers;
 assert.equal(M.totals.length, 9);
 assert.equal(M.totals[0].iso3, "IND");
 assert.equal(M.totals[1].iso3, "USA", "biggest market outside India");
-assert.ok(Math.abs(total / 1e6 - 288) < 1, `total ~288M, got ${total}`);
-assert.ok(Math.abs(ind / 1e6 - 286) < 1, `India ~286M, got ${ind}`);
+assert.ok(Math.abs(total / 1e6 - 318) < 1, `total ~318M, got ${total}`);
+assert.ok(Math.abs(ind / 1e6 - 316) < 1, `India ~316M, got ${ind}`);
 const usa = M.totals.find((t) => t.iso3 === "USA").buyers;
-assert.ok(Math.abs(usa / 1e3 - 549) < 5, `USA ~549K, got ${usa}`);
+assert.ok(Math.abs(usa / 1e3 - 600) < 5, `USA ~600K, got ${usa}`);
 
 const text = buildDataText(M, w.fetched);
 assert.equal(text, buildDataText(computeModel(w.rows, l, f), w.fetched), "data block is stable");
