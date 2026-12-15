@@ -25,7 +25,9 @@ likely customers = women in the target group × likelihood for that age group ×
 - **Likelihood by age** ([site/data/age_likelihood.json](site/data/age_likelihood.json)) is the share of women in each age group likely to buy. It is 0% under 15, rises through the twenties, and peaks at 75% between 45 and 69.
 - **Uptake factor** ([site/data/country_factors.json](site/data/country_factors.json)) scales the likelihood down outside India, where the product is bought mainly for weddings, festivals and other occasions rather than everyday use. The same file also holds the diaspora sizes and a wedding score for each country.
 
-The likelihood figures, uptake factors and diaspora sizes are illustrative and should be checked before they are used for real decisions. The current figures model petticoats (the underskirt worn with a saree). To model a different product, edit the two JSON files.
+The likelihood figures, uptake factors and diaspora sizes are illustrative and should be checked before they are used for real decisions. To model a different product, edit the two JSON files.
+
+**Product name** ([site/data/product.json](site/data/product.json)) names the product in a few places: the summary under the heading, the India and abroad tiles, the chart legend and the method notes. The AI chat uses it too. It is currently set to petticoats. Set `"name"` to `""` (or delete the file) and the whole site uses neutral wording ("likely customers").
 
 ## Data source
 
@@ -38,6 +40,7 @@ site/
   index.html                 the dashboard (a single page, charts drawn with D3)
   data/age_likelihood.json   likelihood by age group
   data/country_factors.json  diaspora sizes, wedding scores and uptake factors
+  data/product.json          optional product name; empty means neutral wording
   data/women_by_age.json     female population by country, year and age group (World Bank)
 worker/                      AI chat proxy that asks Claude
   src/chat.js                shared core: checks, limits, the call to Claude

@@ -44,6 +44,7 @@ aws s3 cp site/favicon.svg "s3://$BUCKET/favicon.svg" --region "$REGION" --conte
 rm -f infra/index.deploy.html
 aws s3 cp site/data/age_likelihood.json "s3://$BUCKET/data/age_likelihood.json" --region "$REGION" --content-type application/json --cache-control "max-age=3600"
 aws s3 cp site/data/country_factors.json "s3://$BUCKET/data/country_factors.json" --region "$REGION" --content-type application/json --cache-control "max-age=3600"
+aws s3 cp site/data/product.json "s3://$BUCKET/data/product.json" --region "$REGION" --content-type application/json --cache-control "max-age=3600"
 
 echo "6/6 Loading the population data..."
 aws lambda invoke --region "$REGION" --function-name "$FN" --cli-read-timeout 310 infra/refresh-result.json >/dev/null

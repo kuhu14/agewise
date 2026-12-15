@@ -46,12 +46,17 @@ export function computeModel(women, likelihood, factors) {
 }
 
 // A compact, stable text block (same input -> same bytes, so it caches well).
-export function buildDataText(M, fetched) {
+export function buildDataText(M, fetched, product) {
   const L = [];
   const year = Math.max(...M.totals.map((t) => t.year));
   const total = sum(M.totals, (t) => t.buyers);
   L.push(`DATA (population year ${year}; World Bank figures last fetched ${fetched || "unknown"})`);
   L.push("");
+  if (product && typeof product.name === "string" && product.name.trim()) {
+    const desc = typeof product.description === "string" && product.description.trim() ? ` (${product.description.trim()})` : "";
+    L.push(`PRODUCT: ${(product.plural || product.name).trim()}${desc}`);
+    L.push("");
+  }
   L.push(`Total likely customers, all nine countries: ${total}`);
   L.push("");
   L.push("Likely customers by country (base = all women in India; estimated women of Indian origin elsewhere):");
@@ -91,7 +96,7 @@ How the estimate works:
 - India: women in each 5-year age group x the likelihood for that age group.
 - Other countries: estimated women of Indian origin in each age group x the likelihood x the country's uptake factor. The diaspora is spread across age groups in the same proportions as the whole country, which is a simplification.
 - Population counts are real World Bank figures. Likelihoods, diaspora sizes, wedding scores and uptake factors are illustrative estimates.
-- Call the people counted "likely customers" and refer to what they buy as "the product". Do not name or guess the product. If asked which product is modelled, say the notes under "How the estimate works" on the page explain it.
+- Call the people counted "likely customers". If the data below has a PRODUCT line, you may name that product (for example "likely <product> customers"). If there is no PRODUCT line, call it "the product" and do not guess what it is.
 
 How to answer:
 - Use only the data below. Work out sums, shares and changes from it when asked. If the data cannot answer the question, say so plainly and say what it can answer.

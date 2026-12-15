@@ -68,8 +68,8 @@ footer{font-size:12px;color:var(--muted)}
 </header>
 
 <div class="tiles">
-<div class="card"><div class="muted">Likely customers in India</div><div class="tile-v" id="k-india">—</div><div class="muted">All women, by age</div></div>
-<div class="card"><div class="muted">Likely customers in the other 8 countries</div><div class="tile-v" id="k-abroad">—</div><div class="muted">Women of Indian origin</div></div>
+<div class="card"><div class="muted" id="k-india-l">Likely customers in India</div><div class="tile-v" id="k-india">—</div><div class="muted">All women, by age</div></div>
+<div class="card"><div class="muted" id="k-abroad-l">Likely customers in the other 8 countries</div><div class="tile-v" id="k-abroad">—</div><div class="muted">Women of Indian origin</div></div>
 <div class="card"><div class="muted">Biggest market outside India</div><div class="tile-v" id="k-top">—</div><div class="muted"><span id="k-top-n">—</span> likely customers</div></div>
 <div class="card"><div class="muted">Age group with most customers</div><div class="tile-v" id="k-peak">—</div><div class="muted">All nine countries together</div></div>
 </div>
@@ -86,7 +86,7 @@ footer{font-size:12px;color:var(--muted)}
 <option value="IND">India</option><option value="USA">United States</option><option value="GBR">United Kingdom</option><option value="ARE">United Arab Emirates</option><option value="CAN">Canada</option><option value="SGP">Singapore</option><option value="MYS">Malaysia</option><option value="AUS">Australia</option><option value="NZL">New Zealand</option>
 </select></div>
 <p class="muted" id="sel-total">—</p>
-<div class="legend"><span><i class="sw" style="background:var(--accent-muted)"></i><span id="age-base-label">All women</span></span><span><i class="sw" style="background:var(--accent)"></i>Likely customers</span></div>
+<div class="legend"><span><i class="sw" style="background:var(--accent-muted)"></i><span id="age-base-label">All women</span></span><span><i class="sw" style="background:var(--accent)"></i><span id="legend-cust">Likely customers</span></span></div>
 <div class="chart" id="age-chart"></div>
 </section>
 </div>
@@ -127,7 +127,7 @@ footer{font-size:12px;color:var(--muted)}
 <li>Other countries: women in each age band × share of the country's women who are of Indian origin × likelihood for that band × the country's uptake factor. The uptake factor is lower than India's because outside India the product is bought mainly for weddings, festivals and other occasions, not everyday use.</li>
 <li>Population counts are real World Bank figures, re-fetched on the 1st of each month. Likelihoods, diaspora sizes, wedding scores and uptake factors are estimates to replace with survey or sales data.</li>
 <li>Diaspora sizes are spread across age bands in the same proportions as the whole country, which is a simplification: diaspora communities are often younger.</li>
-<li>The current figures model petticoats (the underskirt worn with a saree). To model another product, change the likelihoods in <code>data/age_likelihood.json</code> and the factors in <code>data/country_factors.json</code>. Regional differences inside India are not modelled.</li>
+<li><span id="product-note"></span>To model a different product, change the name in <code>data/product.json</code> (leave it empty to keep the page neutral), change the likelihoods in <code>data/age_likelihood.json</code> and the factors in <code>data/country_factors.json</code>. Regional differences inside India are not modelled.</li>
 </ul></details>
 <footer>Data: World Bank Open Data (CC BY 4.0). Estimates in the Assumptions tables are illustrative.</footer>
 </main>
@@ -140,6 +140,9 @@ const fmt=(n)=>{if(n==null||isNaN(n))return '—';const a=Math.abs(n);if(a>=1e9)
 const $=(id)=>document.getElementById(id);
 const state={iso3:'IND'};
 let M=null;
+// Optional product name from data/product.json. Empty name = neutral wording.
+let P={};
+const cust=()=>P.name?`${P.name} customers`:'customers';
 
 function model(women,likelihood,factors){
   const like=new Map(likelihood.map(r=>[r.age_band,r.likelihood_pct/100]));
@@ -161,10 +164,13 @@ function model(women,likelihood,factors){
 }
 
 function renderStatic(){
+  $('k-india-l').textContent=`Likely ${cust()} in India`;$('k-abroad-l').textContent=`Likely ${cust()} in the other 8 countries`;
+  $('legend-cust').textContent=`Likely ${cust()}`;
+  $('product-note').textContent=P.name?`The current figures model ${P.plural||P.name}${P.description?` (${P.description})`:''}. `:'';
   const h=M.head;
   const lede=$('lede');lede.replaceChildren();
   const b=(t)=>{const e=document.createElement('b');e.textContent=t;return e;};
-  lede.append('About ',b(fmt(h.total)),' women across these nine countries are likely customers, and ',b(Math.round(100*h.india/h.total)+'%'),' of them are in India. Outside India the biggest market is ',b(h.top?the(h.top.iso3):'—'),'. The largest single group of customers is women aged ',b(h.peak),'.');
+  lede.append('About ',b(fmt(h.total)),` women across these nine countries are likely ${cust()}, and `,b(Math.round(100*h.india/h.total)+'%'),' of them are in India. Outside India the biggest market is ',b(h.top?the(h.top.iso3):'—'),'. The largest single group of customers is women aged ',b(h.peak),'.');
   $('t-year').textContent=h.year;
   $('k-india').textContent=fmt(h.india);$('k-abroad').textContent=fmt(h.abroad);
   $('k-top').textContent=h.top?h.top.country:'—';$('k-top-n').textContent=h.top?fmt(h.top.buyers):'—';$('k-peak').textContent=h.peak;
@@ -279,6 +285,12 @@ function trend(iso,year){
   lines.push('This counts all women in the country, not only those of Indian origin. Change the country in the "By age" chart to see the line.');
   return lines.join('\n');
 }
+function trendRanking(){
+  const latest=d3.max(M.trend,r=>r.year);
+  const rows=M.totals.map(t=>{const rs=M.trend.filter(r=>r.iso3===t.iso3).sort((a,b)=>a.year-b.year);const first=rs[0],last=rs[rs.length-1],mid=rs.find(r=>r.year===last.year-5);
+    return {country:t.country,since:pct(last.core,first.core),recent:mid?pct(last.core,mid.core):null,first:first.year};}).sort((a,b)=>(b.recent??b.since)-(a.recent??a.since));
+  return `Growth in women aged 30–64 (the core buying ages), fastest first, over the five years to ${latest}:\n${rows.map((r,i)=>`${i+1}. ${r.country}: ${r.recent==null?'—':signed(r.recent)} (${signed(r.since)} since ${r.first})`).join('\n')}\nThis counts all women in each country, not only those of Indian origin.`;
+}
 function ageAnswer(isos,lo,hi){
   const inRange=r=>r.band_start+4>=lo&&r.band_start<=hi;
   const label=hi>=200?`${lo}+`:lo===hi?`${lo}`:`${lo}–${hi}`;
@@ -331,6 +343,7 @@ function answer(raw){
     return `Wedding activity (1–5) rates how often Indian weddings, including destination weddings, happen in each country:\n${rows.map(r=>`• ${r.country}: ${r.wedding_score}`).join('\n')}\nCountries with more weddings get a higher uptake factor.`;
   }
   if(isos.length>=2&&!ages)return compare(isos);
+  if(!isos.length&&/(grow|growth|increas|ris(e|ing))/.test(q)&&/fastest|most|quickest|which countr|where|rank|compare|all countries/.test(q))return trendRanking();
   if(/trend|grow|grew|growth|chang|since|over time|increas|decreas|declin|ris(e|ing)|fall|fell|history|over the years|compared to (19|20)\d\d/.test(q)||year)
     return trend(isos[0]||'IND',year);
   if(ages)return ageAnswer(isos,ages[0],ages[1]);
@@ -344,7 +357,7 @@ function answer(raw){
 // Address of the Claude chat proxy (worker/ in the repo). Leave empty to use only
 // the keyword answers above. The proxy holds the API key and the daily spend cap.
 const CHAT_API_URL='';
-const CHAT_PROMPTS=['Which age group buys the most in the United States?','Compare the UK and Canada.','How have women aged 30–64 in India changed since 2000?','Which country outside India is the biggest market?','How many likely customers are aged 40–49 in Malaysia?','How is the estimate calculated?'];
+const CHAT_PROMPTS=['Which country outside India is the biggest market?','Which age group should we target in the UK?','Which countries have the most Indian weddings?','Where is the core age group growing fastest?','Compare the UK and Canada.','How many likely customers are aged 40–49 in Malaysia?'];
 function initChat(){
   const log=$('chat-log'),input=$('chat-input'),send=$('chat-send'),form=$('chat-form');
   const intro=document.createElement('p');intro.className='muted';intro.textContent='Try one of the questions below, or type your own.';log.append(intro);
@@ -383,8 +396,10 @@ function initChat(){
   window.__askData=answer; // for testing in the console
 }
 
-Promise.all(['data/women_by_age.json','data/age_likelihood.json','data/country_factors.json'].map(u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(u);return r.json();})))
-.then(([w,l,f])=>{
+Promise.all([...['data/women_by_age.json','data/age_likelihood.json','data/country_factors.json'].map(u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(u);return r.json();})),
+  fetch('data/product.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}))])
+.then(([w,l,f,p])=>{
+  P=p&&typeof p.name==='string'?p:{};
   M=model(w.rows,l,f);
   $('t-fetched').textContent=w.fetched?new Date(w.fetched).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'—';
   renderStatic();renderSelected();initChat();

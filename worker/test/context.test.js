@@ -21,7 +21,12 @@ assert.ok(Math.abs(usa / 1e3 - 570) < 5, `USA ~570K, got ${usa}`);
 
 const text = buildDataText(M, w.fetched);
 assert.equal(text, buildDataText(computeModel(w.rows, l, f), w.fetched), "data block is stable");
-console.log(`data block: ${text.length} chars, ~${Math.round(text.length / 3.5)} tokens`);
+assert.ok(!text.includes("PRODUCT:"), "no product line without a product file");
+const prod = read("product.json");
+const withProduct = buildDataText(M, w.fetched, prod);
+assert.ok(withProduct.includes(`PRODUCT: ${prod.plural || prod.name}`), "product line when the file names one");
+assert.equal(buildDataText(M, w.fetched, { name: "" }), text, "empty name stays neutral");
+console.log(`data block: ${withProduct.length} chars, ~${Math.round(withProduct.length / 3.5)} tokens`);
 
 const q = (c) => ({ role: "user", content: c }), a = (c) => ({ role: "assistant", content: c });
 assert.deepEqual(validateMessages([q(" hi ")]), [q("hi")]);
