@@ -1,0 +1,11 @@
+[
+{"iso3":"IND","country":"India","indian_origin_people":null,"female_share_of_indian_origin":null,"wedding_score":5,"wear_factor":1.0,"note":"Whole female population counted; saree is everyday wear for many adult women"},
+{"iso3":"USA","country":"United States","indian_origin_people":5400000,"female_share_of_indian_origin":0.48,"wedding_score":4,"wear_factor":0.45,"note":"Largest diaspora; big Indian weddings and festivals"},
+{"iso3":"GBR","country":"United Kingdom","indian_origin_people":1860000,"female_share_of_indian_origin":0.5,"wedding_score":4,"wear_factor":0.45,"note":"Established community; large wedding industry"},
+{"iso3":"ARE","country":"United Arab Emirates","indian_origin_people":3570000,"female_share_of_indian_origin":0.3,"wedding_score":5,"wear_factor":0.5,"note":"Top destination for Indian weddings (Dubai, Abu Dhabi); diaspora mostly male workers"},
+{"iso3":"CAN","country":"Canada","indian_origin_people":2880000,"female_share_of_indian_origin":0.49,"wedding_score":4,"wear_factor":0.4,"note":"Fast-growing diaspora, many Punjabi families who mostly wear suits"},
+{"iso3":"SGP","country":"Singapore","indian_origin_people":650000,"female_share_of_indian_origin":0.47,"wedding_score":3,"wear_factor":0.5,"note":"Tamil community; sarees common at temples and weddings"},
+{"iso3":"MYS","country":"Malaysia","indian_origin_people":2910000,"female_share_of_indian_origin":0.5,"wedding_score":3,"wear_factor":0.55,"note":"Large, long-settled Tamil community with strong saree culture; Langkawi and KL host destination weddings"},
+{"iso3":"AUS","country":"Australia","indian_origin_people":980000,"female_share_of_indian_origin":0.47,"wedding_score":3,"wear_factor":0.4,"note":"Young, growing diaspora"},
+{"iso3":"NZL","country":"New Zealand","indian_origin_people":290000,"female_share_of_indian_origin":0.48,"wedding_score":2,"wear_factor":0.4,"note":"Small diaspora"}
+]

@@ -1,0 +1,248 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Public petticoat-demand dashboard. A private S3 bucket holds the static site and its data,
+  served worldwide through CloudFront (Origin Access Control). A Python Lambda, run monthly
+  by EventBridge Scheduler, re-fetches female population by age band from the World Bank API,
+  writes data/women_by_age.json to the bucket and invalidates the CloudFront cache.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+
+Parameters:
+  ScheduleCron:
+    Type: String
+    Default: cron(0 9 1 * ? *)
+    Description: When the data refresh runs (EventBridge Scheduler cron, in ScheduleTimezone).
+  ScheduleTimezone:
+    Type: String
+    Default: Asia/Singapore
+
+Resources:
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Holds index.html and data/*.json. Readers reach it only through CloudFront.
+        must: Keep all public access blocked; access is granted to CloudFront by bucket policy only.
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldVersions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 90
+
+  SiteOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-oac"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  SiteDistribution:
+    Type: AWS::CloudFront::Distribution
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Public HTTPS entry point for the dashboard, cached at edge locations worldwide.
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Petticoat demand dashboard
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        PriceClass: PriceClass_All
+        Origins:
+          - Id: site
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt SiteOAC.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          # Managed policy: CachingOptimized
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          # Managed policy: SecurityHeadersPolicy
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudFrontRead
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub "${SiteBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${SiteDistribution}"
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt SiteBucket.Arn
+              - !Sub "${SiteBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  RefreshRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      Policies:
+        - PolicyName: write-data-and-invalidate
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub "${SiteBucket.Arn}/data/women_by_age.json"
+              - Effect: Allow
+                Action: cloudfront:CreateInvalidation
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${SiteDistribution}"
+
+  RefreshLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-refresh"
+      RetentionInDays: 90
+
+  RefreshFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: RefreshLogGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Keeps the population data current without anyone uploading files.
+        must: Must refuse to overwrite the data file if the fetch looks incomplete.
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-refresh"
+      Runtime: python3.13
+      Handler: index.handler
+      Timeout: 300
+      MemorySize: 256
+      Role: !GetAtt RefreshRole.Arn
+      Environment:
+        Variables:
+          BUCKET: !Ref SiteBucket
+          DISTRIBUTION_ID: !Ref SiteDistribution
+      Code:
+        ZipFile: |
+          import json, os, time, datetime, urllib.request, boto3
+          COUNTRIES = ["IND","USA","GBR","ARE","CAN","SGP","MYS","NZL","AUS"]
+          BANDS = ["0004","0509","1014","1519","2024","2529","3034","3539","4044","4549","5054","5559","6064","6569","7074","7579","80UP"]
+          def label(b): return "80+" if b == "80UP" else f"{int(b[:2])}-{int(b[2:])}"
+          def get(url):
+              for i in range(4):
+                  try:
+                      return json.load(urllib.request.urlopen(url, timeout=60))
+                  except Exception:
+                      if i == 3: raise
+                      time.sleep(5 * (i + 1))
+          def handler(event, context):
+              rows = []
+              for b in BANDS:
+                  url = ("https://api.worldbank.org/v2/country/" + ";".join(COUNTRIES) +
+                         f"/indicator/SP.POP.{b}.FE?format=json&date=2000:2035&per_page=2000")
+                  data = get(url)
+                  for r in (data[1] if len(data) > 1 and data[1] else []):
+                      if r["value"] is None: continue
+                      rows.append({"country": r["country"]["value"], "iso3": r["countryiso3code"],
+                                   "year": int(r["date"]), "age_band": label(b),
+                                   "band_start": int(b[:2]), "women": int(round(r["value"]))})
+              latest = {}
+              for r in rows: latest[r["iso3"]] = max(latest.get(r["iso3"], 0), r["year"])
+              for c in COUNTRIES:
+                  n = sum(1 for r in rows if r["iso3"] == c and r["year"] == latest.get(c))
+                  if n != len(BANDS) or latest.get(c, 0) < 2025:
+                      raise RuntimeError(f"Incomplete data for {c}: {n} bands, latest {latest.get(c)}; file not replaced")
+              rows.sort(key=lambda r: (r["iso3"], r["year"], r["band_start"]))
+              body = {"fetched": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                      "source": "World Bank API, SP.POP.<band>.FE (UN World Population Prospects)",
+                      "rows": rows}
+              boto3.client("s3").put_object(Bucket=os.environ["BUCKET"], Key="data/women_by_age.json",
+                  Body=json.dumps(body).encode(), ContentType="application/json", CacheControl="max-age=3600")
+              boto3.client("cloudfront").create_invalidation(DistributionId=os.environ["DISTRIBUTION_ID"],
+                  InvalidationBatch={"Paths": {"Quantity": 1, "Items": ["/data/women_by_age.json"]},
+                                     "CallerReference": str(time.time())})
+              return {"rows": len(rows), "latest": latest}
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: invoke-refresh
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt RefreshFunction.Arn
+
+  RefreshSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Description: Monthly World Bank population refresh for the petticoat dashboard
+      ScheduleExpression: !Ref ScheduleCron
+      ScheduleExpressionTimezone: !Ref ScheduleTimezone
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      Target:
+        Arn: !GetAtt RefreshFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        RetryPolicy:
+          MaximumRetryAttempts: 3
+
+Outputs:
+  SiteUrl:
+    Description: Public address of the dashboard
+    Value: !Sub "https://${SiteDistribution.DomainName}"
+  BucketName:
+    Value: !Ref SiteBucket
+  DistributionId:
+    Value: !Ref SiteDistribution
+  RefreshFunctionName:
+    Value: !Ref RefreshFunction

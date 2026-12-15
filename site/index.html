@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petticoat demand by age and country</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<style>
+:root{--fg:#1f1e1c;--muted:#6b6862;--bg:#faf9f6;--panel:#fff;--line:#e6e3dc;--accent:#c4622d;--accent-muted:#e8d9cc;--grid:#eeebe4;--bad:#b3261e;--radius:10px;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--serif:Georgia,"Times New Roman",serif}
+@media (prefers-color-scheme:dark){:root{--fg:#ece9e2;--muted:#a19d94;--bg:#1b1a18;--panel:#24231f;--line:#3a3833;--accent:#e08a57;--accent-muted:#4a3d33;--grid:#33312c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.45}
+.pt{max-width:1200px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:20px}
+h1{font-family:var(--serif);font-weight:400;font-size:30px;margin:0}
+h2{font-size:17px;font-weight:600;margin:0 0 4px}
+.lede{max-width:72ch;margin:8px 0 0;font-size:16px}
+.muted{color:var(--muted);font-size:13px;margin:4px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-width:0}
+.tile-v{font-family:var(--serif);font-size:30px;font-variant-numeric:tabular-nums;margin-top:4px;min-height:1.2em}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:12px}
+.bars{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.bar{display:grid;grid-template-columns:minmax(90px,32%) 1fr 4.5em;align-items:center;gap:8px;font-size:13px}
+.bar-fill{height:14px;border-radius:2px;background:var(--accent);min-width:2px}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.chart{position:relative;min-height:260px;margin-top:12px}
+.chart svg{display:block;overflow:visible}
+.chart svg text{fill:var(--muted);font-size:12px}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:8px;padding:6px 10px;font-size:12px;white-space:nowrap;z-index:2}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg)}
+.table-wrap{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.err{color:var(--bad)}
+details summary{cursor:pointer;font-weight:600}
+details li{font-size:13px;color:var(--muted);max-width:80ch}
+footer{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="pt">
+<header>
+<h1>Petticoat demand by age and country</h1>
+<p class="lede" id="lede">Loading the latest figures…</p>
+<p class="muted">Population counts: World Bank (UN World Population Prospects), latest year <span id="t-year">—</span>, refreshed automatically each month (last fetched <span id="t-fetched">—</span>). How likely each age group is to wear petticoats, and the diaspora sizes, are estimates listed under Assumptions.</p>
+</header>
+
+<div class="tiles">
+<div class="card"><div class="muted">Likely buyers in India</div><div class="tile-v" id="k-india">—</div><div class="muted">All women, by age</div></div>
+<div class="card"><div class="muted">Likely buyers in the other 8 countries</div><div class="tile-v" id="k-abroad">—</div><div class="muted">Women of Indian origin</div></div>
+<div class="card"><div class="muted">Biggest market outside India</div><div class="tile-v" id="k-top">—</div><div class="muted"><span id="k-top-n">—</span> likely buyers</div></div>
+<div class="card"><div class="muted">Age group with most buyers</div><div class="tile-v" id="k-peak">—</div><div class="muted">All nine countries together</div></div>
+</div>
+
+<div class="grid2">
+<section class="card">
+<h2>Outside India: likely buyers by country</h2>
+<p class="muted">Women of Indian origin likely to buy petticoats, latest year. Countries with more Indian weddings, including destination weddings, get a higher wear factor.</p>
+<div class="bars" id="abroad-bars"></div>
+</section>
+<section class="card">
+<div class="row"><h2>By age in <span class="sel-name">India</span></h2>
+<select id="country-select" aria-label="Country">
+<option value="IND">India</option><option value="USA">United States</option><option value="GBR">United Kingdom</option><option value="ARE">United Arab Emirates</option><option value="CAN">Canada</option><option value="SGP">Singapore</option><option value="MYS">Malaysia</option><option value="AUS">Australia</option><option value="NZL">New Zealand</option>
+</select></div>
+<p class="muted" id="sel-total">—</p>
+<div class="legend"><span><i class="sw" style="background:var(--accent-muted)"></i><span id="age-base-label">All women</span></span><span><i class="sw" style="background:var(--accent)"></i>Likely petticoat buyers</span></div>
+<div class="chart" id="age-chart"></div>
+</section>
+</div>
+
+<section class="card">
+<h2>Women aged 30–64 in <span class="sel-name">India</span>, 2000 onward</h2>
+<p class="muted">The core buying ages. All women in the country, not only those of Indian origin. Change the country in the chart above.</p>
+<div class="chart" id="trend-chart"></div>
+</section>
+
+<section class="grid2" id="assumptions">
+<div class="card">
+<h2>Assumptions: diaspora and weddings</h2>
+<p class="muted">Estimates, not official data. Wedding activity (1–5) rates how often Indian weddings, including destination weddings, happen there.</p>
+<div class="table-wrap"><table><thead><tr><th>Country</th><th class="n">Indian-origin people</th><th class="n">Wedding activity</th><th class="n">Wear factor</th><th>Why</th></tr></thead><tbody id="factors-body"></tbody></table></div>
+</div>
+<div class="card">
+<h2>Assumptions: likelihood by age</h2>
+<p class="muted">Estimated share of women in India in each age group who wear sarees regularly. Other countries use this times their wear factor.</p>
+<div class="table-wrap"><table><thead><tr><th>Age</th><th class="n">Likelihood (%)</th></tr></thead><tbody id="likelihood-body"></tbody></table></div>
+</div>
+</section>
+
+<details><summary>How the estimate works</summary>
+<ul>
+<li>India: women in each age band × likelihood for that band.</li>
+<li>Other countries: women in each age band × share of the country's women who are of Indian origin × likelihood for that band × the country's wear factor. The wear factor is lower than India's because outside India most women wear sarees for weddings, festivals and temple visits, not every day.</li>
+<li>Population counts are real World Bank figures, re-fetched on the 1st of each month. Likelihoods, diaspora sizes, wedding scores and wear factors are estimates to replace with survey or sales data.</li>
+<li>Diaspora sizes are spread across age bands in the same proportions as the whole country, which is a simplification: diaspora communities are often younger.</li>
+<li>Petticoats here means saree underskirts. Regional differences inside India are not modelled.</li>
+</ul></details>
+<footer>Data: World Bank Open Data (CC BY 4.0). Estimates in the Assumptions tables are illustrative.</footer>
+</main>
+
+<script>
+(function(){
+const NAMES={IND:'India',USA:'United States',GBR:'United Kingdom',ARE:'United Arab Emirates',CAN:'Canada',SGP:'Singapore',MYS:'Malaysia',AUS:'Australia',NZL:'New Zealand'};
+const fmt=(n)=>{if(n==null||isNaN(n))return '—';const a=Math.abs(n);if(a>=1e9)return (n/1e9).toFixed(2)+'B';if(a>=1e8)return Math.round(n/1e6)+'M';if(a>=1e6)return (n/1e6).toFixed(1)+'M';if(a>=1e4)return Math.round(n/1e3)+'K';if(a>=1e3)return (n/1e3).toFixed(1)+'K';return String(Math.round(n));};
+const $=(id)=>document.getElementById(id);
+const state={iso3:'IND'};
+let M=null;
+
+function model(women,likelihood,factors){
+  const like=new Map(likelihood.map(r=>[r.age_band,r.likelihood_pct/100]));
+  const fac=new Map(factors.map(r=>[r.iso3,r]));
+  const latest=d3.rollup(women,v=>d3.max(v,r=>r.year),r=>r.iso3);
+  const cur=women.filter(r=>r.year===latest.get(r.iso3));
+  const totalW=d3.rollup(cur,v=>d3.sum(v,r=>r.women),r=>r.iso3);
+  const buyers=cur.map(r=>{
+    const f=fac.get(r.iso3)||{};
+    const share=r.iso3==='IND'?1:Math.min(1,((f.indian_origin_people||0)*(f.female_share_of_indian_origin||0))/totalW.get(r.iso3));
+    const io=r.women*share, L=like.get(r.age_band)||0, wear=f.wear_factor||0;
+    return {...r,indian_origin_women:Math.round(io),buyers:Math.round(io*L*wear)};
+  });
+  const totals=Array.from(d3.group(buyers,r=>r.iso3),([iso3,v])=>({iso3,country:v[0].country,year:v[0].year,indian_origin_women:d3.sum(v,r=>r.indian_origin_women),buyers:d3.sum(v,r=>r.buyers)})).sort((a,b)=>b.buyers-a.buyers);
+  const trend=[];d3.rollup(women.filter(r=>r.band_start>=30&&r.band_start<=60),v=>d3.sum(v,r=>r.women),r=>r.iso3,r=>r.year).forEach((m,iso3)=>m.forEach((core,year)=>trend.push({iso3,year,core})));
+  const total=d3.sum(totals,r=>r.buyers), ind=totals.find(r=>r.iso3==='IND'), abroad=totals.filter(r=>r.iso3!=='IND');
+  const peak=d3.rollups(buyers,v=>d3.sum(v,r=>r.buyers),r=>r.age_band).sort((a,b)=>b[1]-a[1])[0];
+  return {buyers,totals,trend,factors,likelihood,head:{total,india:ind?ind.buyers:0,abroad:d3.sum(abroad,r=>r.buyers),top:abroad[0],peak:peak?peak[0]:'—',year:d3.max(totals,r=>r.year)}};
+}
+
+function renderStatic(){
+  const h=M.head;
+  const lede=$('lede');lede.replaceChildren();
+  const b=(t)=>{const e=document.createElement('b');e.textContent=t;return e;};
+  lede.append('About ',b(fmt(h.total)),' women across these nine countries are likely petticoat buyers, and ',b(Math.round(100*h.india/h.total)+'%'),' of them are in India. Outside India the biggest market is ',b(h.top?h.top.country:'—'),'. The largest single group of buyers is women aged ',b(h.peak),'.');
+  $('t-year').textContent=h.year;
+  $('k-india').textContent=fmt(h.india);$('k-abroad').textContent=fmt(h.abroad);
+  $('k-top').textContent=h.top?h.top.country:'—';$('k-top-n').textContent=h.top?fmt(h.top.buyers):'—';$('k-peak').textContent=h.peak;
+  const rows=M.totals.filter(r=>r.iso3!=='IND'), max=d3.max(rows,r=>r.buyers)||1;
+  $('abroad-bars').replaceChildren(...rows.map(r=>{const row=document.createElement('div');row.className='bar';const n=document.createElement('span');n.textContent=r.country;const t=document.createElement('div');const f=document.createElement('div');f.className='bar-fill';f.style.width=(100*r.buyers/max)+'%';t.append(f);const v=document.createElement('span');v.className='num';v.textContent=fmt(r.buyers);row.append(n,t,v);return row;}));
+  $('factors-body').replaceChildren(...M.factors.map(r=>{const tr=document.createElement('tr');[[r.country],[r.indian_origin_people==null?'All women':fmt(r.indian_origin_people),'n'],[String(r.wedding_score),'n'],[String(r.wear_factor),'n'],[r.note]].forEach(([t,c])=>{const td=document.createElement('td');if(c)td.className=c;td.textContent=t;tr.append(td);});return tr;}));
+  $('likelihood-body').replaceChildren(...M.likelihood.slice().sort((a,b)=>a.band_start-b.band_start).map(r=>{const tr=document.createElement('tr');const a=document.createElement('td');a.textContent=r.age_band;const c=document.createElement('td');c.className='n';c.textContent=r.likelihood_pct;tr.append(a,c);return tr;}));
+}
+
+function labelWidth(svg,labels){const g=svg.append('g');let w=0;labels.forEach(t=>{w=Math.max(w,g.append('text').text(t).node().getComputedTextLength());});g.remove();return w;}
+function yAxis(svg,y,ticks,x0,x1){svg.append('g').selectAll('line').data(ticks).join('line').attr('x1',x0).attr('x2',x1).attr('y1',y).attr('y2',y).style('stroke','var(--grid)');svg.append('g').selectAll('text').data(ticks).join('text').attr('x',x0-6).attr('y',t=>y(t)+4).attr('text-anchor','end').text(fmt);}
+function makeTip(el){const t=document.createElement('div');t.className='tip';t.hidden=true;el.appendChild(t);return t;}
+function showTip(tip,W,cx,lines){tip.hidden=false;tip.replaceChildren();lines.forEach((l,i)=>{if(i)tip.append(document.createElement('br'));if(!i){const b=document.createElement('b');b.textContent=l;tip.append(b);}else tip.append(l);});const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,cx-tw/2))+'px';tip.style.top='0px';}
+
+function renderSelected(){
+  const iso=state.iso3,isInd=iso==='IND',name=NAMES[iso];
+  document.querySelectorAll('.sel-name').forEach(e=>e.textContent=name);
+  $('age-base-label').textContent=isInd?'All women':'Women of Indian origin (estimated)';
+  const t=M.totals.find(r=>r.iso3===iso);
+  $('sel-total').textContent=isInd?`${fmt(t.buyers)} likely buyers among all women.`:`${fmt(t.buyers)} likely buyers among an estimated ${fmt(t.indian_origin_women)} women of Indian origin.`;
+  // age chart
+  {const el=$('age-chart');const rows=M.buyers.filter(r=>r.iso3===iso).sort((a,b)=>a.band_start-b.band_start);const base=r=>isInd?r.women:r.indian_origin_women;
+   const W=Math.max(260,el.clientWidth),H=260;el.replaceChildren();
+   const svg=d3.select(el).append('svg').attr('width',W).attr('height',H).attr('role','img').attr('aria-label','Women and likely petticoat buyers by age band in '+name);
+   const y=d3.scaleLinear().domain([0,d3.max(rows,base)||1]).nice().range([H-30,10]);const ticks=y.ticks(4);const ml=labelWidth(svg,ticks.map(fmt))+10;
+   const x=d3.scaleBand().domain(rows.map(r=>r.age_band)).range([ml,W-4]).padding(0.15);yAxis(svg,y,ticks,ml,W-4);
+   svg.append('g').selectAll('rect').data(rows).join('rect').attr('x',r=>x(r.age_band)).attr('width',x.bandwidth()).attr('y',r=>y(base(r))).attr('height',r=>y(0)-y(base(r))).style('fill','var(--accent-muted)');
+   svg.append('g').selectAll('rect').data(rows).join('rect').attr('x',r=>x(r.age_band)+x.bandwidth()*0.2).attr('width',x.bandwidth()*0.6).attr('y',r=>y(r.buyers)).attr('height',r=>y(0)-y(r.buyers)).style('fill','var(--accent)');
+   const step=Math.max(1,Math.ceil((labelWidth(svg,['10-14'])+6)/x.step()));
+   svg.append('g').selectAll('text').data(rows.filter((r,i)=>i%step===0)).join('text').attr('x',r=>x(r.age_band)+x.bandwidth()/2).attr('y',H-10).attr('text-anchor','middle').text(r=>r.age_band);
+   const tip=makeTip(el);
+   svg.append('g').selectAll('rect').data(rows).join('rect').attr('x',r=>x(r.age_band)-(x.step()-x.bandwidth())/2).attr('width',x.step()).attr('height',H-24).style('fill','transparent')
+     .on('pointerenter pointermove',(ev,r)=>showTip(tip,W,x(r.age_band)+x.bandwidth()/2,['Ages '+r.age_band,(isInd?'Women: ':'Indian-origin women: ')+fmt(base(r)),'Likely buyers: '+fmt(r.buyers)])).on('pointerleave',()=>{tip.hidden=true;});}
+  // trend chart
+  {const el=$('trend-chart');const rows=M.trend.filter(r=>r.iso3===iso).sort((a,b)=>a.year-b.year);
+   const W=Math.max(260,el.clientWidth),H=240;el.replaceChildren();
+   const svg=d3.select(el).append('svg').attr('width',W).attr('height',H).attr('role','img').attr('aria-label','Women aged 30 to 64 in '+name+' by year');
+   const y=d3.scaleLinear().domain([0,d3.max(rows,r=>r.core)]).nice().range([H-30,10]);const ticks=y.ticks(4);const ml=labelWidth(svg,ticks.map(fmt))+10;
+   const x=d3.scaleLinear().domain(d3.extent(rows,r=>r.year)).range([ml+14,W-20]);yAxis(svg,y,ticks,ml,W-4);
+   svg.append('g').selectAll('text').data(x.ticks(Math.max(2,Math.min(6,Math.floor(W/90)))).filter(Number.isInteger)).join('text').attr('x',x).attr('y',H-10).attr('text-anchor','middle').text(String);
+   svg.append('path').datum(rows).attr('d',d3.line().x(r=>x(r.year)).y(r=>y(r.core))).style('fill','none').style('stroke','var(--accent)').style('stroke-width',2);
+   const dot=svg.append('circle').attr('r',4).style('fill','var(--accent)').style('display','none');const tip=makeTip(el);
+   svg.append('rect').attr('x',ml).attr('width',W-ml).attr('height',H-24).style('fill','transparent')
+     .on('pointermove',(ev)=>{const yr=Math.round(x.invert(d3.pointer(ev)[0]));const r=rows.reduce((a,b)=>Math.abs(b.year-yr)<Math.abs(a.year-yr)?b:a);dot.attr('cx',x(r.year)).attr('cy',y(r.core)).style('display',null);showTip(tip,W,x(r.year),[String(r.year),'Women aged 30–64: '+fmt(r.core)]);})
+     .on('pointerleave',()=>{tip.hidden=true;dot.style('display','none');});}
+}
+
+Promise.all(['data/women_by_age.json','data/age_likelihood.json','data/country_factors.json'].map(u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(u);return r.json();})))
+.then(([w,l,f])=>{
+  M=model(w.rows,l,f);
+  $('t-fetched').textContent=w.fetched?new Date(w.fetched).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'—';
+  renderStatic();renderSelected();
+  $('country-select').addEventListener('change',e=>{state.iso3=e.target.value;renderSelected();});
+  let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(renderSelected,120);}).observe(document.querySelector('.pt'));
+})
+.catch(()=>{$('lede').textContent='The data could not be loaded. Please try again later.';$('lede').className='lede err';});
+})();
+</script>
+</body>
+</html>
