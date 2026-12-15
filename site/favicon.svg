@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="31" fill="#fdeee6"/>
+  <!-- lower tier with scalloped hem -->
+  <path d="M17 33 L9 50 a3.83 3.6 0 0 0 7.67 0 a3.83 3.6 0 0 0 7.67 0 a3.83 3.6 0 0 0 7.66 0 a3.83 3.6 0 0 0 7.67 0 a3.83 3.6 0 0 0 7.67 0 a3.83 3.6 0 0 0 7.66 0 L47 33 Z"
+        fill="#f7b9c8" stroke="#d9708c" stroke-width="2" stroke-linejoin="round"/>
+  <!-- lace dots along the hem -->
+  <g fill="#fff">
+    <circle cx="12.8" cy="51" r="1.2"/><circle cx="20.5" cy="51" r="1.2"/><circle cx="28.2" cy="51" r="1.2"/>
+    <circle cx="35.8" cy="51" r="1.2"/><circle cx="43.5" cy="51" r="1.2"/><circle cx="51.2" cy="51" r="1.2"/>
+  </g>
+  <!-- upper tier -->
+  <path d="M23 17 L16 34 Q32 38 48 34 L41 17 Z" fill="#fbd3dc" stroke="#d9708c" stroke-width="2" stroke-linejoin="round"/>
+  <!-- waistband -->
+  <rect x="21" y="12" width="22" height="6" rx="2.5" fill="#c4622d"/>
+  <!-- bow -->
+  <path d="M32 15 L25.5 10.5 Q24 15 25.5 19.5 Z M32 15 L38.5 10.5 Q40 15 38.5 19.5 Z" fill="#e2557a" stroke="#b23a5e" stroke-width="1" stroke-linejoin="round"/>
+  <circle cx="32" cy="15" r="2.2" fill="#b23a5e"/>
+</svg>

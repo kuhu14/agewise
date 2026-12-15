@@ -40,6 +40,7 @@ echo "5/6 Uploading the dashboard..."
 # The uploaded page points its chat at this stack's chat address.
 sed "s#const CHAT_API_URL='[^']*';#const CHAT_API_URL='$CHAT';#" site/index.html > infra/index.deploy.html
 aws s3 cp infra/index.deploy.html "s3://$BUCKET/index.html" --region "$REGION" --content-type "text/html; charset=utf-8" --cache-control "max-age=300"
+aws s3 cp site/favicon.svg "s3://$BUCKET/favicon.svg" --region "$REGION" --content-type image/svg+xml --cache-control "max-age=86400"
 rm -f infra/index.deploy.html
 aws s3 cp site/data/age_likelihood.json "s3://$BUCKET/data/age_likelihood.json" --region "$REGION" --content-type application/json --cache-control "max-age=3600"
 aws s3 cp site/data/country_factors.json "s3://$BUCKET/data/country_factors.json" --region "$REGION" --content-type application/json --cache-control "max-age=3600"
