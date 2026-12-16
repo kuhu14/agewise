@@ -44,9 +44,22 @@ likely customers = women in the target group × likelihood for that age group ×
   | Australia | 30% | 86% | 0.38 | Census 2021: 239,033 Punjabi speakers, 673,352 born in India |
   | New Zealand | 16% | 73% | 0.40 | Census 2023: 16.4% speak Punjabi, 73% born overseas |
 
-  The same file also holds the diaspora sizes and a wedding activity score (1–5) for each country. The wedding score is an estimate shown for context only; it does not change the figures.
+  The same file also holds the diaspora sizes and a **wedding activity** score (1–5) for each country. It is shown for context only and does not change the figures. It scores the estimated number of Indian weddings a year, which is the Indian-origin population × the country's marriage rate (5 = 20K or more, 4 = 10–20K, 3 = 5–10K, 2 = 2–5K, 1 = under 2K):
 
-Diaspora sizes and shares of women come from official counts (see Data sources). The wear rates, the three uptake settings and the wedding scores are estimates: no public survey measures them, so check them against sales or survey data before using them for real decisions. To model a different product, edit the two JSON files.
+  | Country | Marriage rate per 1,000 | Est. Indian weddings a year | Score |
+  |---|---|---|---|
+  | United States | 6.1 (CDC, 2023) | ~32K | 5 |
+  | Malaysia | 5.7 (DOSM, 2023) | ~12K | 4 |
+  | Canada | 2.6 (2020, latest published, lowered by the pandemic) | ~8K | 3 |
+  | United Kingdom | ~4.1 (about 247K marriages in England and Wales, 2022) | ~8K | 3 |
+  | Australia | 4.4 (118,353 marriages, 2023, ABS) | ~3.7K | 2 |
+  | Singapore | ~6.8 (28,310 marriages, 2023, per resident) | ~2.5K | 2 |
+  | New Zealand | 3.58 (Stats NZ, 2023) | ~1K | 1 |
+  | UAE | not published (most Indian residents marry in India) | n/a | 5, as the leading destination for Indian weddings held abroad (industry reports) |
+
+  National marriage rates stand in for the Indian community's own rate, which no country publishes.
+
+Diaspora sizes and shares of women come from official counts (see Data sources). The wear rates and the three uptake settings are estimates: no public survey measures them, so check them against sales or survey data before using them for real decisions. To model a different product, edit the two JSON files.
 
 **Product name** ([site/data/product.json](site/data/product.json)) names the product in a few places: the summary under the heading, the India and abroad tiles, the chart legend and the method notes. The AI chat uses it too. It is currently set to petticoats. Set `"name"` to `""` (or delete the file) and the whole site uses neutral wording ("likely customers").
 

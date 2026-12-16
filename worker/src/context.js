@@ -84,10 +84,10 @@ export function buildDataText(M, fetched, product) {
   L.push("age group | ever married % | wear rate if married % | likelihood %");
   for (const r of M.likelihood.slice().sort((a, b) => a.band_start - b.band_start)) L.push(`${r.age_band} | ${r.ever_married_pct ?? "-"} | ${r.married_wear_rate_pct ?? "-"} | ${r.likelihood_pct}`);
   L.push("Country factors:");
-  L.push("Uptake factor = 0.5 (occasion wear, estimate) x community-mix adjustment (Punjabi/Sikh women count at 30%, estimate) x birthplace adjustment (women born outside India count at 60%, estimate). The Punjabi/Sikh and born-in-India shares are measured. Wedding activity is context only and does not change the figures.");
-  L.push("country | Indian-origin people | female share | Punjabi/Sikh share | born in India share | uptake factor | wedding activity (1-5) | note | source of population figures | source of uptake shares");
+  L.push("Uptake factor = 0.5 (occasion wear, estimate) x community-mix adjustment (Punjabi/Sikh women count at 30%, estimate) x birthplace adjustment (women born outside India count at 60%, estimate). The Punjabi/Sikh and born-in-India shares are measured. Wedding activity (1-5) scores estimated Indian weddings a year (Indian-origin population x the country's marriage rate; UAE scored as the leading destination for Indian weddings abroad); it is context only and does not change the figures.");
+  L.push("country | Indian-origin people | female share | Punjabi/Sikh share | born in India share | uptake factor | wedding activity (1-5) | est. Indian weddings a year | note | source of population figures | source of uptake shares | source of wedding estimate");
   for (const f of M.factors) {
-    L.push(`${f.country} | ${f.indian_origin_people ?? "all women counted"} | ${f.female_share_of_indian_origin ?? "-"} | ${f.punjabi_sikh_share ?? "-"} | ${f.born_in_india_share ?? "-"} | ${f.wear_factor} | ${f.wedding_score} | ${f.note} | ${f.source || "-"} | ${f.uptake_source || "-"}`);
+    L.push(`${f.country} | ${f.indian_origin_people ?? "all women counted"} | ${f.female_share_of_indian_origin ?? "-"} | ${f.punjabi_sikh_share ?? "-"} | ${f.born_in_india_share ?? "-"} | ${f.wear_factor} | ${f.wedding_score} | ${f.weddings_per_year ?? "-"} | ${f.note} | ${f.source || "-"} | ${f.uptake_source || "-"} | ${f.wedding_source || "-"}`);
   }
   return L.join("\n");
 }
