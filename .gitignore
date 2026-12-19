@@ -1,3 +1,8 @@
 infra/packaged.yaml
 infra/index.deploy.html
 infra/refresh-result.json
+
+# AWS credential downloads: never commit
+*_accessKeys.csv
+*_credentials.csv
+*credentials*.csv

@@ -11,7 +11,7 @@ Population figures come from the World Bank and refresh automatically every mont
 - A breakdown by age group for the selected country
 - How the number of women aged 30–64 has changed since 2000
 - The assumptions behind every estimate
-- **Ask the data:** a chat panel that answers questions such as "Which age group buys the most in Canada?" or "Compare the UK and Australia." Once the AI chat proxy is set up (see [AI chat](#ai-chat-claude)), Claude answers from the dashboard's figures. Until then, or if the proxy is unreachable or has hit its daily limit, the page answers by matching words in the question against the same figures.
+- **Ask the data:** a chat panel that answers questions such as "Which age group buys the most in Canada?" or "Compare the UK and Australia." Once the AI chat proxy is set up (see [AI chat](#ai-chat)), an AI model answers from the dashboard's figures. Until then, or if the proxy is unreachable or has hit its daily limit, the page answers by matching words in the question against the same figures.
 
 ## How the estimate works
 
@@ -91,11 +91,13 @@ site/
   data/country_factors.json  diaspora sizes, wedding scores and uptake factors
   data/product.json          optional product name; empty means neutral wording
   data/women_by_age.json     female population by country, year and age group (World Bank)
-worker/                      AI chat proxy that asks Claude
-  src/chat.js                shared core: checks, limits, the call to Claude
-  src/aws.js                 AWS Lambda version (DynamoDB counters, key in SSM)
-  src/index.js               Cloudflare Worker version (KV counters)
-  src/context.js             the data and instructions Claude answers from
+worker/                      AI chat proxy
+  src/chat.js                shared core: checks, limits, the call to the AI model
+  src/aws.js                 AWS Lambda version (DynamoDB counters, Amazon Nova)
+  src/bedrock.js             asks Amazon Nova on Amazon Bedrock
+  src/index.js               Cloudflare Worker version (KV counters, Claude)
+  src/claude.js              asks Claude through the Anthropic API
+  src/context.js             the data and instructions the AI answers from
   src/limits.js              request checks and cost accounting
   test/                      checks (npm test)
 scripts/
@@ -123,14 +125,14 @@ python scripts/fetch_population.py
 
 To view the dashboard on your own computer, serve the `site/` folder with a local web server (for example `python -m http.server 8765 -d site`) and open http://localhost:8765. Opening `index.html` directly from disk does not work, because browsers block it from loading the data files.
 
-## AI chat (Claude)
+## AI chat
 
-The chat panel can send questions to Claude through a small proxy. The proxy code is in [worker/](worker/) and runs either on AWS (Lambda behind API Gateway, deployed with the rest of the AWS setup below) or as a Cloudflare Worker. Both versions share the same core ([worker/src/chat.js](worker/src/chat.js)):
+The chat panel sends questions to an AI model through a small proxy in [worker/](worker/). The proxy runs either on AWS (deployed with the rest of the AWS setup below) or as a Cloudflare Worker, and both versions share the same core ([worker/src/chat.js](worker/src/chat.js)):
 
-- The Anthropic API key stays on the server (SSM Parameter Store on AWS, a Worker secret on Cloudflare). It never reaches the browser.
-- The proxy loads the dashboard's data files and gives Claude the same figures the charts use, with instructions to answer only from them.
-- Model: Claude Opus 5.5 at low effort, with Anthropic's server-side fallback turned on in case a request is declined. Each question costs roughly 1–4 US cents.
-- **Daily spend cap:** the proxy adds up the cost of every answer, priced at or above Anthropic's rates, and stops calling Claude once the day's total reaches the budget (default $1.00, resetting at midnight UTC). Each visitor is also limited to 20 questions a day. On AWS the counters are in DynamoDB and exact; on Cloudflare they are in Workers KV, which can lag, so a burst of questions can go slightly over. Set a monthly spend limit in the Anthropic Console as a hard backstop.
+- **On AWS** the chat uses **Amazon Nova Lite** on Amazon Bedrock, through the `apac.amazon.nova-lite-v1:0` inference profile, so requests stay in Asia-Pacific regions. There is no API key: the chat Lambda's IAM role is allowed to call the model, and usage is billed to the AWS account, so AWS Free Tier credits cover it. A question costs a small fraction of a US cent. Amazon does not use Bedrock requests to train its models.
+- **On Cloudflare** the chat uses Claude Opus 5.5 at low effort, with Anthropic's server-side fallback turned on. That needs an Anthropic API key with paid credits (roughly 1–4 US cents a question), kept as a Worker secret.
+- The proxy loads the dashboard's data files and gives the model the same figures the charts use, with instructions to answer only from them.
+- **Daily spend cap:** the proxy adds up the cost of every answer, priced at or above the provider's rates, and stops calling the model once the day's total reaches the budget (default $1.00, resetting at midnight UTC). Each visitor is also limited to 20 questions a day. On AWS the counters are in DynamoDB and exact; on Cloudflare they are in Workers KV, which can lag, so a burst of questions can go slightly over.
 - Browsers can use the chat only from the dashboard's own pages (CORS).
 - When the cap is reached or the proxy can't be reached, the page shows its keyword-matched answer with a short note.
 
@@ -143,26 +145,22 @@ The chat panel can send questions to Claude through a small proxy. The proxy cod
 - An EventBridge schedule that runs it at 09:00 Singapore time on the 1st of every month
 - The AI chat: an API Gateway HTTP API, a Node.js Lambda, and a DynamoDB table for the daily counters
 
-AWS costs should stay around $1 a month at light traffic. Claude usage is billed separately by Anthropic and capped as above.
+AWS costs, including the AI chat, should stay around $1 a month at light traffic, and the chat is capped as above. AWS Free Tier credits cover these costs while they last.
 
 ### Steps
 
 1. **Give the deploying AWS user its permissions.** Open [infra/deploy-policy.json](infra/deploy-policy.json) and replace every `YOUR_ACCOUNT_ID` with your 12-digit AWS account number. As an AWS admin, in the IAM console: Policies → Create policy → JSON, paste the file, name it `agewise-deploy` and create it. Then Users → *the deploying user* → Add permissions → Attach policies directly → tick `agewise-deploy` → Add permissions. (It is too long for an inline policy.)
-2. **Store your Anthropic API key in AWS**, encrypted. Create a key in the Anthropic Console under API keys, then run:
-
-   ```bash
-   aws ssm put-parameter --region ap-south-1 --name /agewise/anthropic-api-key --type SecureString --value "PASTE-YOUR-KEY"
-   ```
-
-   Run it in your own terminal; don't paste the key into chats or files.
+2. **Sign in as the deploying user** in Git Bash, for example with a separate profile: `aws configure --profile agewise`, then `export AWS_PROFILE=agewise`. Check with `aws sts get-caller-identity`.
 3. **Deploy.** With Node.js and the AWS CLI installed, from this folder in Git Bash:
 
    ```bash
    ./deploy.sh
    ```
 
-   The script checks the key is stored, builds and tests the chat function, creates or updates every AWS resource, uploads the dashboard, loads the first month of data, and prints two addresses: the dashboard (`https://….cloudfront.net`) and the chat API. The first run takes 5–15 minutes, mostly while CloudFront sets up.
+   The script builds and tests the chat function, creates or updates every AWS resource, uploads the dashboard, loads the first month of data, and prints two addresses: the dashboard (`https://….cloudfront.net`) and the chat API. The first run takes 5–15 minutes, mostly while CloudFront sets up.
 4. **Optional: use the AWS chat on GitHub Pages too.** Set `CHAT_API_URL` near the end of [site/index.html](site/index.html) to the chat API address and push. The AWS copy of the page is set automatically.
+
+No API key is needed for the chat. Amazon Nova models are available in Bedrock without a separate access request; if the chat replies that it is not set up correctly, open the Bedrock console in `ap-south-1` and check Model access for Amazon Nova Lite.
 
 To change the daily budget, run the deploy again with a new value:
 
@@ -172,7 +170,7 @@ aws cloudformation deploy --region ap-south-1 --stack-name agewise --template-fi
 
 ## Cloudflare alternative for the chat
 
-If you would rather not use AWS for the chat, the same proxy runs as a Cloudflare Worker (free plan is enough). From the `worker/` folder:
+If you would rather not use AWS for the chat, the same proxy runs as a Cloudflare Worker, asking Claude instead of Amazon Nova (Cloudflare's free plan is enough; Anthropic API usage is paid). From the `worker/` folder:
 
 ```bash
 npm install
@@ -186,4 +184,4 @@ Then set `CHAT_API_URL` in [site/index.html](site/index.html) to the Worker's ad
 
 ## Status
 
-The GitHub Pages site is live, with keyword answers in the chat. The AWS setup, including the AI chat, has not been deployed yet: its template passes cfn-lint but has not been checked against AWS, and the chat has not yet called Claude. Both will be tested on the first deploy.
+The GitHub Pages site is live, with keyword answers in the chat. The AWS setup, including the AI chat, has not been deployed yet: its template passes cfn-lint but has not been checked against AWS, and the chat has not yet called Amazon Nova. Both will be tested on the first deploy.

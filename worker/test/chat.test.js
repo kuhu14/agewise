@@ -1,6 +1,7 @@
-// Checks the shared chat core's limits and the DynamoDB store, without calling Claude or AWS.
+// Checks the shared chat core, the Bedrock adapter and the DynamoDB store, without calling any AI model or AWS.
 import assert from "node:assert/strict";
-import { handleChat, visitorId, LIMIT_MESSAGES } from "../src/chat.js";
+import { handleChat, visitorId, LIMIT_MESSAGES, AiError } from "../src/chat.js";
+import { askBedrock } from "../src/bedrock.js";
 import { dynamoStore, handler } from "../src/aws.js";
 
 const q = (c) => ({ role: "user", content: c });
@@ -12,7 +13,7 @@ assert.equal(r.status, 400);
 r = await handleChat({ body: null, store: noStore });
 assert.equal(r.status, 400);
 
-// A refusal from the store stops the request before Claude is called.
+// A refusal from the store stops the request before the AI is called.
 r = await handleChat({ body: { messages: [q("hi")] }, ip: "1.2.3.4", store: { reserve: async () => LIMIT_MESSAGES.daily } });
 assert.deepEqual(r, { status: 429, body: LIMIT_MESSAGES.daily });
 
@@ -61,4 +62,39 @@ assert.ok(Number(fake.items.get("spend#d").expires.N) > Date.now() / 1000);
 // Lambda handler: method and JSON checks happen before the key is read.
 assert.equal((await handler({ requestContext: { http: { method: "GET" } } })).statusCode, 405);
 assert.equal((await handler({ requestContext: { http: { method: "POST" } }, body: "{bad" })).statusCode, 400);
+// Bedrock adapter against a fake client: request shape, answer, cost and errors.
+let sent;
+const fakeBedrock = (resp) => ({ async send(cmd) { sent = cmd.input; if (resp instanceof Error) throw resp; return resp; } });
+const ok = { output: { message: { content: [{ text: "About 533K." }] } }, stopReason: "end_turn", usage: { inputTokens: 10000, outputTokens: 100 } };
+let res = await askBedrock({ client: fakeBedrock(ok) })({ system: "S", data: "D", messages: [q("hi"), { role: "assistant", content: "a" }, q("more")] });
+assert.equal(sent.modelId, "apac.amazon.nova-lite-v1:0");
+assert.deepEqual(sent.system, [{ text: "S" }, { text: "D" }]);
+assert.deepEqual(sent.messages[2], { role: "user", content: [{ text: "more" }] });
+assert.equal(res.text, "About 533K.");
+assert.ok(res.usd > 0 && res.usd < 0.01, "a question costs well under a cent");
+assert.equal(res.refused, false);
+res = await askBedrock({ client: fakeBedrock({ ...ok, stopReason: "max_tokens" }) })({ system: "S", data: "D", messages: [q("hi")] });
+assert.equal(res.truncated, true);
+const err = (name) => Object.assign(new Error(name), { name });
+await assert.rejects(askBedrock({ client: fakeBedrock(err("ThrottlingException")) })({ system: "S", data: "D", messages: [q("hi")] }),
+  (e) => e instanceof AiError && e.status === 503);
+await assert.rejects(askBedrock({ client: fakeBedrock(err("AccessDeniedException")) })({ system: "S", data: "D", messages: [q("hi")] }),
+  (e) => e instanceof AiError && e.status === 500);
+
+// The core turns an AiError into the reply the page shows, and records spend on success.
+const okStore = { reserve: async () => null, spent: 0, async addSpend(d, u) { this.spent += u; } };
+const dataServer = (await import("node:http")).createServer((req, rsp) => {
+  const files = { "/data/women_by_age.json": { fetched: "x", rows: [] }, "/data/age_likelihood.json": [], "/data/country_factors.json": [] };
+  const f = files[req.url]; rsp.writeHead(f ? 200 : 404, { "Content-Type": "application/json" }); rsp.end(JSON.stringify(f ?? {}));
+});
+await new Promise((ok2) => dataServer.listen(0, "127.0.0.1", ok2));
+const base = `http://127.0.0.1:${dataServer.address().port}`;
+r = await handleChat({ body: { messages: [q("hi")] }, ip: "1", dataBaseUrl: base, budgetUsd: 1, perVisitor: 5, store: okStore,
+  ask: async () => { throw new AiError(503, "busy"); } });
+assert.deepEqual(r, { status: 503, body: { error: "busy" } });
+r = await handleChat({ body: { messages: [q("hi")] }, ip: "1", dataBaseUrl: base, budgetUsd: 1, perVisitor: 5, store: okStore,
+  ask: async () => ({ text: " Yes. ", usd: 0.001 }) });
+assert.deepEqual(r, { status: 200, body: { answer: "Yes." } });
+assert.equal(okStore.spent, 0.001);
+dataServer.close();
 console.log("chat checks passed");

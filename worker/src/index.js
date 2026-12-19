@@ -2,9 +2,11 @@
 // secret (ANTHROPIC_API_KEY) and never reaches the browser. Counters live in
 // Workers KV, which is eventually consistent: under a burst of simultaneous
 // questions the daily cap can be overshot by a few questions.
-// The AWS version (aws.js) uses DynamoDB, whose counters are exact.
+// The AWS version (aws.js) uses DynamoDB, whose counters are exact, and asks
+// Amazon Nova on Bedrock instead of Claude.
 
 import { handleChat, LIMIT_MESSAGES } from "./chat.js";
+import { askClaude } from "./claude.js";
 
 function corsHeaders(env, origin) {
   const allowed = env.ALLOWED_ORIGINS.split(",").map((s) => s.trim());
@@ -49,7 +51,7 @@ export default {
     const { status, body: out } = await handleChat({
       body,
       ip: request.headers.get("CF-Connecting-IP"),
-      apiKey: env.ANTHROPIC_API_KEY,
+      ask: askClaude({ apiKey: env.ANTHROPIC_API_KEY }),
       dataBaseUrl: env.DATA_BASE_URL,
       budgetUsd: parseFloat(env.DAILY_BUDGET_USD),
       perVisitor: parseInt(env.PER_VISITOR_DAILY_QUESTIONS, 10),

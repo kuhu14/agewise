@@ -1,25 +1,30 @@
 // The chat proxy's core, shared by the Cloudflare Worker (index.js) and the AWS
-// Lambda (aws.js). It validates the question, enforces the limits, asks Claude
-// and returns { status, body }. Where counters are kept is up to the caller,
-// through a `store` with two methods:
+// Lambda (aws.js). It validates the question, enforces the limits, asks the AI
+// model and returns { status, body }. The caller supplies two things:
 //
+// `ask({ system, data, messages })` -> { text, usd, refused, truncated }
+//     Calls the AI model. claude.js (Anthropic, used on Cloudflare) and
+//     bedrock.js (Amazon Nova on Bedrock, used on AWS) provide one each. On failure
+//     it throws an AiError carrying the status and message to show.
+//
+// `store`, which keeps the counters:
 //   reserve(day, visitor, { budgetUsd, perVisitor }) -> null, or { error, limit }
 //       Refuses if today's spend has reached the budget or this visitor has used
 //       up today's questions; otherwise counts one question for the visitor.
 //   addSpend(day, usd)
 //       Adds the cost of an answer to today's spend.
 //
-// Spend is counted from each reply's token usage at conservative prices
-// (limits.js), so the real bill is at or below the cap. Set a spend limit in the
-// Anthropic Console as well.
+// Spend is counted from each reply's token usage at conservative prices, so the
+// real bill is at or below the cap.
 
-import Anthropic from "@anthropic-ai/sdk";
 import { computeModel, buildDataText, SYSTEM_PROMPT } from "./context.js";
-import { validateMessages, costUsd } from "./limits.js";
+import { validateMessages } from "./limits.js";
 
-const MODEL = "claude-opus-5-5";
-const MAX_TOKENS = 2000; // reply plus thinking; answers are short
 const DATA_TTL_MS = 6 * 3600 * 1000;
+
+export class AiError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
 
 let dataCache = null; // { base, text, loadedAt }
 
@@ -48,7 +53,7 @@ export async function visitorId(ip, day) {
 
 const reply = (status, body) => ({ status, body });
 
-export async function handleChat({ body, ip, apiKey, dataBaseUrl, budgetUsd, perVisitor, store, timeoutMs }) {
+export async function handleChat({ body, ip, ask, dataBaseUrl, budgetUsd, perVisitor, store }) {
   const messages = validateMessages(body && body.messages);
   if (typeof messages === "string") return reply(400, { error: messages });
 
@@ -61,36 +66,22 @@ export async function handleChat({ body, ip, apiKey, dataBaseUrl, budgetUsd, per
     return reply(503, { error: "The dashboard data could not be loaded right now." });
   }
 
-  const client = new Anthropic({ apiKey, ...(timeoutMs ? { timeout: timeoutMs, maxRetries: 0 } : {}) });
-  let response;
+  let result;
   try {
-    response = await client.beta.messages.create({
-      model: MODEL,
-      max_tokens: MAX_TOKENS,
-      output_config: { effort: "low" },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: [
-        { type: "text", text: SYSTEM_PROMPT },
-        { type: "text", text: dataText, cache_control: { type: "ephemeral" } },
-      ],
-      messages,
-    });
+    result = await ask({ system: SYSTEM_PROMPT, data: dataText, messages });
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) return reply(503, { error: "The AI is busy. Please try again in a minute." });
-    if (error instanceof Anthropic.AuthenticationError) return reply(500, { error: "The AI chat is not set up correctly." });
-    if (error instanceof Anthropic.APIError) return reply(502, { error: "The AI could not answer just now. Please try again." });
+    if (error instanceof AiError) return reply(error.status, { error: error.message });
     return reply(502, { error: "The AI could not be reached. Please try again." });
   }
 
-  await store.addSpend(day, costUsd(response.usage || {}));
+  await store.addSpend(day, result.usd || 0);
 
-  if (response.stop_reason === "refusal") {
+  if (result.refused) {
     return reply(200, { answer: "I can't help with that one. Ask me about the dashboard's countries, age groups or trends." });
   }
-  const answer = response.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
+  const answer = (result.text || "").trim();
   if (!answer) return reply(502, { error: "The AI gave an empty answer. Please try rephrasing." });
-  return reply(200, { answer: response.stop_reason === "max_tokens" ? `${answer}…` : answer });
+  return reply(200, { answer: result.truncated ? `${answer}…` : answer });
 }
 
 export const LIMIT_MESSAGES = {

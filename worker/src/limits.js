@@ -4,9 +4,13 @@ export const MAX_QUESTION_CHARS = 500;
 export const MAX_ANSWER_CHARS = 4000; // per earlier answer sent back as history
 export const MAX_TURNS = 6;           // most recent messages kept (3 questions + 3 answers)
 
-// US dollars per million tokens. Set at or above the rates of the model and of
-// any fallback model, so the cap errs on the safe side.
-export const PRICE = { input: 5, cacheWrite: 6.25, cacheRead: 0.5, output: 25 };
+// US dollars per million tokens, set at or above the real rates so the cap errs
+// on the safe side.
+// Claude Opus 5.5 and its fallback model (Cloudflare version).
+export const CLAUDE_PRICE = { input: 5, cacheWrite: 6.25, cacheRead: 0.5, output: 25 };
+// Amazon Nova Lite on Bedrock (AWS version). AWS lists about $0.06 in and $0.24 out;
+// these allow for regional differences.
+export const NOVA_PRICE = { input: 0.2, cacheWrite: 0.2, cacheRead: 0.05, output: 0.8 };
 
 // Returns the cleaned message list, or a string describing what is wrong.
 export function validateMessages(messages) {
@@ -27,8 +31,8 @@ export function validateMessages(messages) {
   return out;
 }
 
-export function costUsd(u) {
-  return ((u.input_tokens || 0) * PRICE.input + (u.cache_creation_input_tokens || 0) * PRICE.cacheWrite
-    + (u.cache_read_input_tokens || 0) * PRICE.cacheRead + (u.output_tokens || 0) * PRICE.output) / 1e6;
+// usage uses Anthropic's field names; bedrock.js converts Bedrock's to match.
+export function costUsd(u, price = CLAUDE_PRICE) {
+  return ((u.input_tokens || 0) * price.input + (u.cache_creation_input_tokens || 0) * price.cacheWrite
+    + (u.cache_read_input_tokens || 0) * price.cacheRead + (u.output_tokens || 0) * price.output) / 1e6;
 }
-

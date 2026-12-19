@@ -355,14 +355,14 @@ function answer(raw){
   if(/total|how many|overall|all (nine |9 )?countries|altogether|summary|summar|overview/.test(q))return overview();
   return `I can answer questions about the nine countries on this dashboard (India, United States, United Kingdom, UAE, Canada, Singapore, Malaysia, Australia and New Zealand): likely customers, age groups, comparisons, changes since 2000 and how the estimate works.\n\n${overview()}\n\nTry "Which age group buys the most in Canada?" or "Compare the UK and Australia."`;
 }
-// Address of the Claude chat proxy (worker/ in the repo). Leave empty to use only
-// the keyword answers above. The proxy holds the API key and the daily spend cap.
+// Address of the AI chat proxy (worker/ in the repo). Leave empty to use only
+// the keyword answers above. The proxy holds the daily spend cap and any API key.
 const CHAT_API_URL='';
 const CHAT_PROMPTS=['Which country outside India is the biggest market?','Which age group should we target in the UK?','Which countries have the most Indian weddings?','Where is the core age group growing fastest?','Compare the UK and Canada.','How many likely customers are aged 40–49 in Malaysia?'];
 function initChat(){
   const log=$('chat-log'),input=$('chat-input'),send=$('chat-send'),form=$('chat-form');
   const intro=document.createElement('p');intro.className='muted';intro.textContent='Try one of the questions below, or type your own.';log.append(intro);
-  if(CHAT_API_URL)$('chat-about').textContent='Ask about a country, an age group, a comparison or a trend. Answers come from Claude, an AI model made by Anthropic, using only the figures on this page. Your question is sent to Anthropic to be answered. AI answers can be wrong, so check important figures against the charts.';
+  if(CHAT_API_URL)$('chat-about').textContent='Ask about a country, an age group, a comparison or a trend. Answers come from an AI model, using only the figures on this page. Your question is sent to the AI service to be answered. AI answers can be wrong, so check important figures against the charts.';
   const history=[];let busy=false;
   const local=(t)=>{try{return answer(t);}catch(e){return 'Sorry, I could not work that out. Try asking about one country or age group.';}};
   function note(el,text){const n=document.createElement('div');n.className='muted';n.style.marginTop='6px';n.textContent=text;el.append(n);}

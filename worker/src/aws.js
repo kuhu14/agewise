@@ -2,27 +2,18 @@
 // (infra/template.yaml). API Gateway handles CORS and only lets the dashboard's
 // own pages call it from a browser.
 //
-// - The Anthropic API key is read once from SSM Parameter Store (SecureString,
-//   name in ANTHROPIC_KEY_PARAMETER) and kept in memory; it never reaches the browser.
+// - Answers come from Amazon Nova on Bedrock (bedrock.js; model in MODEL_ID). There
+//   is no API key: the function's IAM role is allowed to call the model.
 // - Counters live in DynamoDB (TABLE_NAME). Updates are atomic, so the per-visitor
 //   limit is exact and the daily cap is overshot by at most the answers already
 //   in progress when it is reached.
 
 import { DynamoDBClient, GetItemCommand, UpdateItemCommand, ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
-import { SSMClient, GetParameterCommand } from "@aws-sdk/client-ssm";
 import { handleChat, LIMIT_MESSAGES } from "./chat.js";
+import { askBedrock } from "./bedrock.js";
 
 const ddb = new DynamoDBClient({});
-const ssm = new SSMClient({});
-let apiKey = null;
-
-async function getApiKey() {
-  if (!apiKey) {
-    const r = await ssm.send(new GetParameterCommand({ Name: process.env.ANTHROPIC_KEY_PARAMETER, WithDecryption: true }));
-    apiKey = r.Parameter.Value;
-  }
-  return apiKey;
-}
+let ask = null; // created on first use, then reused while the function stays warm
 
 const expiresIn = (days) => ({ N: String(Math.floor(Date.now() / 1000) + days * 86400) });
 
@@ -72,21 +63,15 @@ export async function handler(event) {
     body = JSON.parse(raw || "null");
   } catch { return respond(400, { error: "The request was not valid JSON." }); }
 
-  let key;
-  try { key = await getApiKey(); } catch (e) {
-    console.error("Could not read the API key parameter:", e?.name);
-    return respond(500, { error: "The AI chat is not set up correctly." });
-  }
-
+  ask ||= askBedrock({ modelId: process.env.MODEL_ID || undefined, timeoutMs: 25000 }); // API Gateway gives up after 30 seconds
   const { status, body: out } = await handleChat({
     body,
     ip: event.requestContext?.http?.sourceIp,
-    apiKey: key,
+    ask,
     dataBaseUrl: process.env.DATA_BASE_URL,
     budgetUsd: parseFloat(process.env.DAILY_BUDGET_USD),
     perVisitor: parseInt(process.env.PER_VISITOR_DAILY_QUESTIONS, 10),
     store: dynamoStore(process.env.TABLE_NAME),
-    timeoutMs: 25000, // API Gateway gives up after 30 seconds
   });
   if (status >= 500) console.error("Chat error", status, out.error);
   return respond(status, out);

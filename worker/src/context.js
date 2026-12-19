@@ -1,4 +1,4 @@
-// Builds the data Claude answers from, using the same estimate as the dashboard
+// Builds the data the AI model answers from, using the same estimate as the dashboard
 // (site/index.html, function model). Pure functions: no network, easy to test.
 
 const NAMES = {
