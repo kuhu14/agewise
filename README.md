@@ -4,6 +4,11 @@ A dashboard that estimates how many women are likely customers for a product, br
 
 Population figures come from the World Bank and refresh automatically every month. The likelihood figures are estimates, and the dashboard shows every one of them in its Assumptions tables.
 
+**Live dashboard:**
+
+- AWS: https://d23pe8lsq60j7w.cloudfront.net
+- GitHub Pages: https://kuhu14.github.io/agewise/
+
 ## What the dashboard shows
 
 - Total likely customers, in India and abroad
@@ -191,5 +196,5 @@ Then set `CHAT_API_URL` in [site/index.html](site/index.html) to the Worker's ad
 
 ## Status
 
-- The dashboard is live on GitHub Pages (https://kuhu14.github.io/agewise/) and on AWS (`ap-south-1`, served through CloudFront). The data and the monthly refresh work on both.
-- Both copies send chat questions to the AWS chat, which asks Google Gemini.
+- The dashboard is live on AWS (https://d23pe8lsq60j7w.cloudfront.net, `ap-south-1`, served through CloudFront) and on GitHub Pages (https://kuhu14.github.io/agewise/). The data and the monthly refresh work on both.
+- Both copies send chat questions to the AWS chat (https://cmn2s1fr5i.execute-api.ap-south-1.amazonaws.com), which asks Google Gemini.
