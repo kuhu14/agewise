@@ -5,8 +5,8 @@ Description: >-
   by EventBridge Scheduler, re-fetches female population by age band from the World Bank API,
   writes data/women_by_age.json to the bucket and invalidates the CloudFront cache.
   An HTTP API (API Gateway) and a Node.js Lambda answer the dashboard's chat questions with
-  Amazon Nova on Amazon Bedrock (no API key: the Lambda's role may call the model), and stop
-  once a daily spend cap (counted in DynamoDB) is reached.
+  Google Gemini (API key in SSM Parameter Store) or Amazon Nova on Amazon Bedrock (no key:
+  the Lambda's role may call the model), and stop once a daily cap (counted in DynamoDB) is reached.
 
 Metadata:
   AWSToolsMetrics:
@@ -20,11 +20,25 @@ Parameters:
   ScheduleTimezone:
     Type: String
     Default: Asia/Singapore
+  AiProvider:
+    Type: String
+    Default: gemini
+    AllowedValues: [gemini, bedrock]
+    Description: Which AI answers the chat. gemini needs a Gemini API key in GeminiKeyParameterName; bedrock uses ModelId.
+  GeminiModel:
+    Type: String
+    Default: gemini-flash-latest
+    AllowedPattern: "^gemini-[a-z0-9.-]+$"
+    Description: Gemini model the chat uses when AiProvider is gemini.
+  GeminiKeyParameterName:
+    Type: String
+    Default: /agewise/gemini-api-key
+    Description: SSM Parameter Store SecureString holding the Gemini API key (create it before deploying).
   ModelId:
     Type: String
     Default: apac.amazon.nova-lite-v1:0
     AllowedPattern: "^[a-z]+\\.amazon\\.nova-[a-z0-9.:-]+$"
-    Description: Amazon Nova model or inference profile the chat uses (the apac. profile keeps requests in Asia-Pacific regions).
+    Description: Amazon Nova model or inference profile the chat uses when AiProvider is bedrock (the apac. profile keeps requests in Asia-Pacific regions).
   DailyBudgetUsd:
     Type: String
     Default: "1.00"
@@ -309,14 +323,23 @@ Resources:
                 Resource:
                   - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${ModelId}"
                   - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.nova-*"
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyParameterName}"
+              - Effect: Allow
+                Action: kms:Decrypt
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub "ssm.${AWS::Region}.amazonaws.com"
 
   ChatFunction:
     Type: AWS::Lambda::Function
     DependsOn: ChatLogGroup
     Metadata:
       com.aws.cloudformation.Context:
-        why: Answers chat questions with Amazon Nova (Bedrock) from the dashboard's own data files.
-        must: Refuse once the daily budget or visitor limit is reached.
+        why: Answers chat questions with Gemini or Amazon Nova from the dashboard's own data files.
+        must: Never return the API key; refuse once the daily budget or visitor limit is reached.
     Properties:
       FunctionName: !Sub "${AWS::StackName}-chat"
       Runtime: nodejs22.x
@@ -328,6 +351,9 @@ Resources:
       Role: !GetAtt ChatRole.Arn
       Environment:
         Variables:
+          AI_PROVIDER: !Ref AiProvider
+          GEMINI_MODEL: !Ref GeminiModel
+          GEMINI_KEY_PARAMETER: !Ref GeminiKeyParameterName
           MODEL_ID: !Ref ModelId
           TABLE_NAME: !Ref ChatTable
           DATA_BASE_URL: !Sub "https://${SiteDistribution.DomainName}"

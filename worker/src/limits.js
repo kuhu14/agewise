@@ -11,6 +11,9 @@ export const CLAUDE_PRICE = { input: 5, cacheWrite: 6.25, cacheRead: 0.5, output
 // Amazon Nova Lite on Bedrock (AWS version). AWS lists about $0.06 in and $0.24 out;
 // these allow for regional differences.
 export const NOVA_PRICE = { input: 0.2, cacheWrite: 0.2, cacheRead: 0.05, output: 0.8 };
+// Gemini Flash (AWS version, AI_PROVIDER=gemini). Free on the free tier; these are
+// set above paid Flash rates so the daily cap also limits how many questions are asked.
+export const GEMINI_PRICE = { input: 0.5, cacheWrite: 0.5, cacheRead: 0.13, output: 3 };
 
 // Returns the cleaned message list, or a string describing what is wrong.
 export function validateMessages(messages) {

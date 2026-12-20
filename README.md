@@ -93,7 +93,8 @@ site/
   data/women_by_age.json     female population by country, year and age group (World Bank)
 worker/                      AI chat proxy
   src/chat.js                shared core: checks, limits, the call to the AI model
-  src/aws.js                 AWS Lambda version (DynamoDB counters, Amazon Nova)
+  src/aws.js                 AWS Lambda version (DynamoDB counters, Gemini or Amazon Nova)
+  src/gemini.js              asks Google Gemini
   src/bedrock.js             asks Amazon Nova on Amazon Bedrock
   src/index.js               Cloudflare Worker version (KV counters, Claude)
   src/claude.js              asks Claude through the Anthropic API
@@ -129,7 +130,8 @@ To view the dashboard on your own computer, serve the `site/` folder with a loca
 
 The chat panel sends questions to an AI model through a small proxy in [worker/](worker/). The proxy runs either on AWS (deployed with the rest of the AWS setup below) or as a Cloudflare Worker, and both versions share the same core ([worker/src/chat.js](worker/src/chat.js)):
 
-- **On AWS** the chat uses **Amazon Nova Lite** on Amazon Bedrock, through the `apac.amazon.nova-lite-v1:0` inference profile, so requests stay in Asia-Pacific regions. There is no API key: the chat Lambda's IAM role is allowed to call the model, and usage is billed to the AWS account, so AWS Free Tier credits cover it. A question costs a small fraction of a US cent. Amazon does not use Bedrock requests to train its models.
+- **On AWS** the chat uses **Google Gemini** (`gemini-flash-latest`, Google's alias for its current Flash model) on Gemini's free tier. The API key comes from Google AI Studio and is kept in SSM Parameter Store. The free tier costs nothing but limits requests per minute and per day, and Google may use free-tier requests to improve its products.
+- The AWS version can use **Amazon Nova Lite** on Amazon Bedrock instead (deploy with `AiProvider=bedrock`). That needs no API key, because the chat Lambda's IAM role may call the model, and is billed to the AWS account. New AWS accounts can have very low Bedrock daily token quotas; check Service Quotas before switching.
 - **On Cloudflare** the chat uses Claude Opus 5.5 at low effort, with Anthropic's server-side fallback turned on. That needs an Anthropic API key with paid credits (roughly 1–4 US cents a question), kept as a Worker secret.
 - The proxy loads the dashboard's data files and gives the model the same figures the charts use, with instructions to answer only from them.
 - **Daily spend cap:** the proxy adds up the cost of every answer, priced at or above the provider's rates, and stops calling the model once the day's total reaches the budget (default $1.00, resetting at midnight UTC). Each visitor is also limited to 20 questions a day. On AWS the counters are in DynamoDB and exact; on Cloudflare they are in Workers KV, which can lag, so a burst of questions can go slightly over.
@@ -150,17 +152,22 @@ AWS costs, including the AI chat, should stay around $1 a month at light traffic
 ### Steps
 
 1. **Give the deploying AWS user its permissions.** Open [infra/deploy-policy.json](infra/deploy-policy.json) and replace every `YOUR_ACCOUNT_ID` with your 12-digit AWS account number. As an AWS admin, in the IAM console: Policies → Create policy → JSON, paste the file, name it `agewise-deploy` and create it. Then Users → *the deploying user* → Add permissions → Attach policies directly → tick `agewise-deploy` → Add permissions. (It is too long for an inline policy.)
-2. **Sign in as the deploying user** in Git Bash, for example with a separate profile: `aws configure --profile agewise`, then `export AWS_PROFILE=agewise`. Check with `aws sts get-caller-identity`.
-3. **Deploy.** With Node.js and the AWS CLI installed, from this folder in Git Bash:
+2. **Store a Gemini API key in AWS**, encrypted. Create a free key at https://aistudio.google.com (Get API key), then run this in your own terminal, not in chats or files:
+
+   ```bash
+   aws ssm put-parameter --region ap-south-1 --name /agewise/gemini-api-key --type SecureString --value "PASTE-YOUR-KEY"
+   ```
+3. **Sign in as the deploying user** in Git Bash, for example with a separate profile: `aws configure --profile agewise`, then `export AWS_PROFILE=agewise`. Check with `aws sts get-caller-identity`.
+4. **Deploy.** With Node.js and the AWS CLI installed, from this folder in Git Bash:
 
    ```bash
    ./deploy.sh
    ```
 
-   The script builds and tests the chat function, creates or updates every AWS resource, uploads the dashboard, loads the first month of data, and prints two addresses: the dashboard (`https://….cloudfront.net`) and the chat API. The first run takes 5–15 minutes, mostly while CloudFront sets up.
-4. **Optional: use the AWS chat on GitHub Pages too.** Set `CHAT_API_URL` near the end of [site/index.html](site/index.html) to the chat API address and push. The AWS copy of the page is set automatically.
+   The script checks the key is stored, builds and tests the chat function, creates or updates every AWS resource, uploads the dashboard, loads the first month of data, and prints two addresses: the dashboard (`https://….cloudfront.net`) and the chat API. The first run takes 5–15 minutes, mostly while CloudFront sets up.
+5. **Optional: use the AWS chat on GitHub Pages too.** Set `CHAT_API_URL` near the end of [site/index.html](site/index.html) to the chat API address and push. The AWS copy of the page is set automatically.
 
-No API key is needed for the chat. Amazon Nova models are available in Bedrock without a separate access request; if the chat replies that it is not set up correctly, open the Bedrock console in `ap-south-1` and check Model access for Amazon Nova Lite.
+If the chat replies that it is not set up correctly, check the Gemini key is stored under `/agewise/gemini-api-key`. A replaced key is picked up within about 15 minutes, as the function is recycled; redeploying picks it up at once.
 
 To change the daily budget, run the deploy again with a new value:
 
@@ -184,4 +191,6 @@ Then set `CHAT_API_URL` in [site/index.html](site/index.html) to the Worker's ad
 
 ## Status
 
-The GitHub Pages site is live, with keyword answers in the chat. The AWS setup, including the AI chat, has not been deployed yet: its template passes cfn-lint but has not been checked against AWS, and the chat has not yet called Amazon Nova. Both will be tested on the first deploy.
+- The GitHub Pages site is live, with keyword answers in the chat.
+- The AWS copy is deployed in `ap-south-1`: the dashboard, the data and the monthly refresh work.
+- The AWS chat has switched from Amazon Nova to Gemini, because the account's Bedrock daily token quota was too low. Gemini has not answered a live question yet.

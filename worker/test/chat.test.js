@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { handleChat, visitorId, LIMIT_MESSAGES, AiError } from "../src/chat.js";
 import { askBedrock } from "../src/bedrock.js";
+import { askGemini } from "../src/gemini.js";
 import { dynamoStore, handler } from "../src/aws.js";
 
 const q = (c) => ({ role: "user", content: c });
@@ -80,6 +81,25 @@ await assert.rejects(askBedrock({ client: fakeBedrock(err("ThrottlingException")
   (e) => e instanceof AiError && e.status === 503);
 await assert.rejects(askBedrock({ client: fakeBedrock(err("AccessDeniedException")) })({ system: "S", data: "D", messages: [q("hi")] }),
   (e) => e instanceof AiError && e.status === 500);
+
+// Gemini adapter against a fake fetch: request shape, answer, cost and errors.
+let call;
+const fakeFetch = (status, json) => async (url, init) => { call = { url, init, body: JSON.parse(init.body) }; return { ok: status < 400, status, json: async () => json }; };
+const gOk = { candidates: [{ content: { parts: [{ text: "thinking", thought: true }, { text: "About 533K." }] }, finishReason: "STOP" }],
+  usageMetadata: { promptTokenCount: 5000, candidatesTokenCount: 80, thoughtsTokenCount: 200 } };
+res = await askGemini({ apiKey: "k", fetchFn: fakeFetch(200, gOk) })({ system: "S", data: "D", messages: [q("hi"), { role: "assistant", content: "a" }, q("more")] });
+assert.ok(call.url.endsWith("/models/gemini-flash-latest:generateContent"));
+assert.equal(call.init.headers["x-goog-api-key"], "k");
+assert.deepEqual(call.body.systemInstruction.parts, [{ text: "S" }, { text: "D" }]);
+assert.deepEqual(call.body.contents.map((c) => c.role), ["user", "model", "user"]);
+assert.equal(res.text, "About 533K.", "thought parts are left out");
+assert.ok(res.usd > 0 && res.usd < 0.01);
+res = await askGemini({ apiKey: "k", fetchFn: fakeFetch(200, { ...gOk, candidates: [{ ...gOk.candidates[0], finishReason: "SAFETY" }] }) })({ system: "S", data: "D", messages: [q("hi")] });
+assert.equal(res.refused, true);
+for (const [status, want] of [[429, 503], [403, 500], [400, 502], [500, 503]]) {
+  await assert.rejects(askGemini({ apiKey: "k", fetchFn: fakeFetch(status, { error: { status: "X", message: "m" } }) })({ system: "S", data: "D", messages: [q("hi")] }),
+    (e) => e instanceof AiError && e.status === want, `HTTP ${status}`);
+}
 
 // The core turns an AiError into the reply the page shows, and records spend on success.
 const okStore = { reserve: async () => null, spent: 0, async addSpend(d, u) { this.spent += u; } };

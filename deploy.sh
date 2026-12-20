@@ -2,13 +2,18 @@
 # Deploys the Agewise dashboard and its AI chat to AWS (ap-south-1), loads the
 # first month of data, and prints the public addresses.
 # Run from Git Bash in this folder:  ./deploy.sh
-# The chat uses Amazon Nova on Amazon Bedrock, billed to this AWS account; no API key is needed.
+# The chat uses Google Gemini; store its API key first (see README, "Deploying to AWS").
 set -euo pipefail
 cd "$(dirname "$0")"
 STACK=agewise
 REGION=ap-south-1
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 ARTIFACTS="agewise-artifacts-$ACCOUNT"
+KEY_PARAM=/agewise/gemini-api-key
+
+echo "Checking the Gemini API key is stored..."
+aws ssm get-parameter --region "$REGION" --name "$KEY_PARAM" --query Parameter.Name --output text >/dev/null \
+  || { echo "Store the key first: aws ssm put-parameter --region $REGION --name $KEY_PARAM --type SecureString --value <key>"; exit 1; }
 
 echo "1/5 Building the chat function..."
 (cd worker && npm ci --no-audit --no-fund >/dev/null && npm test >/dev/null && npm run build:aws >/dev/null)
