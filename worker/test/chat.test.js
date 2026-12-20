@@ -96,8 +96,19 @@ assert.equal(res.text, "About 533K.", "thought parts are left out");
 assert.ok(res.usd > 0 && res.usd < 0.01);
 res = await askGemini({ apiKey: "k", fetchFn: fakeFetch(200, { ...gOk, candidates: [{ ...gOk.candidates[0], finishReason: "SAFETY" }] }) })({ system: "S", data: "D", messages: [q("hi")] });
 assert.equal(res.refused, true);
+// Busy or rate-limited: the fallback model answers instead.
+const urls = [];
+const flaky = async (url, init) => { urls.push(url); const busy = url.includes("gemini-flash-latest");
+  return { ok: !busy, status: busy ? 503 : 200, json: async () => (busy ? { error: { status: "UNAVAILABLE", message: "high demand" } } : gOk) }; };
+res = await askGemini({ apiKey: "k", fetchFn: flaky, timeoutMs: 1000 })({ system: "S", data: "D", messages: [q("hi")] });
+assert.equal(res.text, "About 533K.");
+assert.deepEqual(urls.map((u) => u.split("/").pop()), ["gemini-flash-latest:generateContent", "gemini-flash-lite-latest:generateContent"]);
+// Errors that another model would not fix are not retried.
+urls.length = 0;
+await assert.rejects(askGemini({ apiKey: "k", fetchFn: async (url) => { urls.push(url); return { ok: false, status: 403, json: async () => ({}) }; } })({ system: "S", data: "D", messages: [q("hi")] }));
+assert.equal(urls.length, 1);
 for (const [status, want] of [[429, 503], [403, 500], [400, 502], [500, 503]]) {
-  await assert.rejects(askGemini({ apiKey: "k", fetchFn: fakeFetch(status, { error: { status: "X", message: "m" } }) })({ system: "S", data: "D", messages: [q("hi")] }),
+  await assert.rejects(askGemini({ apiKey: "k", fallbackModel: null, fetchFn: fakeFetch(status, { error: { status: "X", message: "m" } }) })({ system: "S", data: "D", messages: [q("hi")] }),
     (e) => e instanceof AiError && e.status === want, `HTTP ${status}`);
 }
 
