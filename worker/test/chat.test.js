@@ -88,7 +88,7 @@ const fakeFetch = (status, json) => async (url, init) => { call = { url, init, b
 const gOk = { candidates: [{ content: { parts: [{ text: "thinking", thought: true }, { text: "About 533K." }] }, finishReason: "STOP" }],
   usageMetadata: { promptTokenCount: 5000, candidatesTokenCount: 80, thoughtsTokenCount: 200 } };
 res = await askGemini({ apiKey: "k", fetchFn: fakeFetch(200, gOk) })({ system: "S", data: "D", messages: [q("hi"), { role: "assistant", content: "a" }, q("more")] });
-assert.ok(call.url.endsWith("/models/gemini-flash-latest:generateContent"));
+assert.ok(call.url.endsWith("/models/gemini-flash-lite-latest:generateContent"));
 assert.equal(call.init.headers["x-goog-api-key"], "k");
 assert.deepEqual(call.body.systemInstruction.parts, [{ text: "S" }, { text: "D" }]);
 assert.deepEqual(call.body.contents.map((c) => c.role), ["user", "model", "user"]);
@@ -98,10 +98,14 @@ res = await askGemini({ apiKey: "k", fetchFn: fakeFetch(200, { ...gOk, candidate
 assert.equal(res.refused, true);
 // Busy or rate-limited: the fallback model answers instead.
 const urls = [];
-const flaky = async (url, init) => { urls.push(url); const busy = url.includes("gemini-flash-latest");
+const flaky = async (url, init) => { urls.push(url); const busy = url.includes("gemini-flash-lite-latest");
   return { ok: !busy, status: busy ? 503 : 200, json: async () => (busy ? { error: { status: "UNAVAILABLE", message: "high demand" } } : gOk) }; };
 res = await askGemini({ apiKey: "k", fetchFn: flaky, timeoutMs: 1000 })({ system: "S", data: "D", messages: [q("hi")] });
 assert.equal(res.text, "About 533K.");
+assert.deepEqual(urls.map((u) => u.split("/").pop()), ["gemini-flash-lite-latest:generateContent", "gemini-flash-latest:generateContent"]);
+// With Flash as the main model, Flash-Lite is the backup.
+urls.length = 0;
+await askGemini({ apiKey: "k", model: "gemini-flash-latest", fetchFn: async (url) => { urls.push(url); return { ok: false, status: 503, json: async () => ({}) }; } })({ system: "S", data: "D", messages: [q("hi")] }).catch(() => {});
 assert.deepEqual(urls.map((u) => u.split("/").pop()), ["gemini-flash-latest:generateContent", "gemini-flash-lite-latest:generateContent"]);
 // Errors that another model would not fix are not retried.
 urls.length = 0;

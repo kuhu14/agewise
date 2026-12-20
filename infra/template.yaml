@@ -27,9 +27,9 @@ Parameters:
     Description: Which AI answers the chat. gemini needs a Gemini API key in GeminiKeyParameterName; bedrock uses ModelId.
   GeminiModel:
     Type: String
-    Default: gemini-flash-latest
+    Default: gemini-flash-lite-latest
     AllowedPattern: "^gemini-[a-z0-9.-]+$"
-    Description: Gemini model the chat uses when AiProvider is gemini.
+    Description: Gemini model the chat uses when AiProvider is gemini (gemini-flash-latest is tried if it is busy).
   GeminiKeyParameterName:
     Type: String
     Default: /agewise/gemini-api-key

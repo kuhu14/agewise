@@ -12,6 +12,7 @@ REGION=ap-south-1
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 ARTIFACTS="agewise-artifacts-$ACCOUNT"
 KEY_PARAM=/agewise/gemini-api-key
+# Main Gemini model; override with GEMINI_MODEL=gemini-flash-latest ./deploy.sh
 
 echo "Checking the Gemini API key is stored..."
 aws ssm get-parameter --region "$REGION" --name "$KEY_PARAM" --query Parameter.Name --output text >/dev/null \
@@ -32,7 +33,8 @@ aws cloudformation package --region "$REGION" --template-file infra/template.yam
 
 echo "3/5 Creating or updating the AWS resources (the first run takes 5-15 minutes)..."
 aws cloudformation deploy --region "$REGION" --stack-name "$STACK" \
-  --template-file infra/packaged.yaml --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset
+  --template-file infra/packaged.yaml --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset \
+  --parameter-overrides "GeminiModel=${GEMINI_MODEL:-gemini-flash-lite-latest}"
 
 out() { aws cloudformation describe-stacks --region "$REGION" --stack-name "$STACK" \
   --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }

@@ -6,16 +6,20 @@
 import { AiError } from "./chat.js";
 import { costUsd, GEMINI_PRICE } from "./limits.js";
 
-export const DEFAULT_MODEL = "gemini-flash-latest"; // Google's alias for its current Flash model
+// Flash-Lite answers in a few seconds; Flash often took over 12 seconds on the free
+// tier. The data block gives ready-ranked figures, which keeps Flash-Lite accurate.
+export const DEFAULT_MODEL = "gemini-flash-lite-latest"; // Google's alias for its current Flash-Lite model
 // Tried when the main model is overloaded, rate-limited or slow. It has its own free-tier limits.
-export const FALLBACK_MODEL = "gemini-flash-lite-latest";
+export const FALLBACK_MODEL = "gemini-flash-latest";
 const MAX_TOKENS = 4096; // includes the model's thinking; answers are short
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
 
 // Errors worth retrying on the fallback model: busy, rate-limited, server error or slow.
 const retryable = (e) => e instanceof AiError && [503, 504].includes(e.status);
 
-export function askGemini({ apiKey, model = DEFAULT_MODEL, fallbackModel = FALLBACK_MODEL, timeoutMs, fetchFn = fetch }) {
+export function askGemini({ apiKey, model = DEFAULT_MODEL, fallbackModel, timeoutMs, fetchFn = fetch }) {
+  // By default the backup is the other Flash model, whichever one is the main model.
+  if (fallbackModel === undefined) fallbackModel = model === FALLBACK_MODEL ? DEFAULT_MODEL : FALLBACK_MODEL;
   const models = fallbackModel && fallbackModel !== model ? [model, fallbackModel] : [model];
   return async (req) => {
     const deadline = timeoutMs ? Date.now() + timeoutMs : null;

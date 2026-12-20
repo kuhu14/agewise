@@ -77,6 +77,19 @@ export function buildDataText(M, fetched, product) {
     }
   }
   L.push("");
+  const pctChange = (a, b) => (b && a != null ? ((a - b) / b) * 100 : null);
+  const signed = (x) => (x == null ? "n/a" : `${x >= 0 ? "+" : ""}${x.toFixed(1)}%`);
+  const growth = M.totals.map((t) => {
+    const m = M.trend.get(t.iso3);
+    if (!m) return null;
+    const ys = [...m.keys()].sort((a, b) => a - b), last = ys[ys.length - 1];
+    return { name: NAMES[t.iso3], last, first: ys[0], recent: pctChange(m.get(last), m.get(last - 5)), since: pctChange(m.get(last), m.get(ys[0])) };
+  }).filter(Boolean).sort((a, b) => (b.recent ?? b.since) - (a.recent ?? a.since));
+  if (growth.length) {
+    L.push(`Growth in all women aged 30-64 (the core buying ages), fastest first, over the five years to ${growth[0].last} (already ranked; use this for growth or trend questions):`);
+    growth.forEach((g, i) => L.push(`${i + 1}. ${g.name}: ${signed(g.recent)} (${signed(g.since)} since ${g.first})`));
+    L.push("");
+  }
   L.push("All women aged 30-64 in each country by year (whole population, not only Indian origin):");
   for (const t of M.totals) {
     const m = M.trend.get(t.iso3);

@@ -47,4 +47,5 @@ assert.equal(costUsd({ cache_read_input_tokens: 1e6, output_tokens: 1e6 }), 25.5
 // Age groups come ready-ranked, so the AI does not have to scan the table.
 assert.match(text, /United Kingdom: 1\. 55-59 \(\d+\)/);
 assert.match(text, /Canada: 1\. 60-64 \(\d+\)/);
+assert.match(text, /Growth in all women aged 30-64[^\n]*\n1\. [A-Z][^:]+: [+-]\d/);
 console.log("all checks passed");
