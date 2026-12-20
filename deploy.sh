@@ -4,6 +4,8 @@
 # Run from Git Bash in this folder:  ./deploy.sh
 # The chat uses Google Gemini; store its API key first (see README, "Deploying to AWS").
 set -euo pipefail
+# Git Bash would otherwise rewrite arguments such as /agewise/... and "/*" into Windows paths.
+export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")"
 STACK=agewise
 REGION=ap-south-1

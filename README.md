@@ -152,10 +152,10 @@ AWS costs, including the AI chat, should stay around $1 a month at light traffic
 ### Steps
 
 1. **Give the deploying AWS user its permissions.** Open [infra/deploy-policy.json](infra/deploy-policy.json) and replace every `YOUR_ACCOUNT_ID` with your 12-digit AWS account number. As an AWS admin, in the IAM console: Policies → Create policy → JSON, paste the file, name it `agewise-deploy` and create it. Then Users → *the deploying user* → Add permissions → Attach policies directly → tick `agewise-deploy` → Add permissions. (It is too long for an inline policy.)
-2. **Store a Gemini API key in AWS**, encrypted. Create a free key at https://aistudio.google.com (Get API key), then run this in your own terminal, not in chats or files:
+2. **Store a Gemini API key in AWS**, encrypted. Create a free key at https://aistudio.google.com (Get API key), then run this in your own terminal, not in chats or files. `MSYS_NO_PATHCONV=1` stops Git Bash from turning the parameter name into a Windows path:
 
    ```bash
-   aws ssm put-parameter --region ap-south-1 --name /agewise/gemini-api-key --type SecureString --value "PASTE-YOUR-KEY"
+   MSYS_NO_PATHCONV=1 aws ssm put-parameter --region ap-south-1 --name /agewise/gemini-api-key --type SecureString --value "PASTE-YOUR-KEY"
    ```
 3. **Sign in as the deploying user** in Git Bash, for example with a separate profile: `aws configure --profile agewise`, then `export AWS_PROFILE=agewise`. Check with `aws sts get-caller-identity`.
 4. **Deploy.** With Node.js and the AWS CLI installed, from this folder in Git Bash:
