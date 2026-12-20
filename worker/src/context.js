@@ -63,6 +63,12 @@ export function buildDataText(M, fetched, product) {
   L.push("country | base women | likely customers");
   for (const t of M.totals) L.push(`${NAMES[t.iso3]} | ${t.base} | ${t.buyers}`);
   L.push("");
+  L.push("Largest age groups by likely customers in each country (already ranked; use these for 'which age group' questions):");
+  for (const t of M.totals) {
+    const top = M.bands.filter((x) => x.iso3 === t.iso3 && x.buyers > 0).sort((a, c) => c.buyers - a.buyers).slice(0, 3);
+    L.push(`${NAMES[t.iso3]}: ${top.map((b, i) => `${i + 1}. ${b.age_band} (${b.buyers})`).join(", ")}`);
+  }
+  L.push("");
   L.push("By country and 5-year age group, latest year:");
   L.push("country | age group | all women in country | base women | likely customers");
   for (const t of M.totals) {
