@@ -71,7 +71,11 @@ const respond = (statusCode, body) => ({
 });
 
 export async function handler(event) {
-  if (event.requestContext?.http?.method !== "POST") return respond(405, { error: "Use POST." });
+  const method = event.requestContext?.http?.method;
+  // Browsers send OPTIONS first to ask permission (CORS preflight). The API's catch-all
+  // route passes it here; it needs a success reply, and API Gateway adds the CORS headers.
+  if (method === "OPTIONS") return { statusCode: 204 };
+  if (method !== "POST") return respond(405, { error: "Use POST." });
   let body;
   try {
     const raw = event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body;

@@ -357,7 +357,7 @@ function answer(raw){
 }
 // Address of the AI chat proxy (worker/ in the repo). Leave empty to use only
 // the keyword answers above. The proxy holds the daily spend cap and any API key.
-const CHAT_API_URL='';
+const CHAT_API_URL='https://cmn2s1fr5i.execute-api.ap-south-1.amazonaws.com';
 const CHAT_PROMPTS=['Which country outside India is the biggest market?','Which age group should we target in the UK?','Which countries have the most Indian weddings?','Where is the core age group growing fastest?','Compare the UK and Canada.','How many likely customers are aged 40–49 in Malaysia?'];
 function initChat(){
   const log=$('chat-log'),input=$('chat-input'),send=$('chat-send'),form=$('chat-form');

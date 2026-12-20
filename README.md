@@ -191,6 +191,5 @@ Then set `CHAT_API_URL` in [site/index.html](site/index.html) to the Worker's ad
 
 ## Status
 
-- The GitHub Pages site is live, with keyword answers in the chat.
-- The AWS copy is deployed in `ap-south-1`: the dashboard, the data and the monthly refresh work.
-- The AWS chat has switched from Amazon Nova to Gemini, because the account's Bedrock daily token quota was too low. Gemini has not answered a live question yet.
+- The dashboard is live on GitHub Pages (https://kuhu14.github.io/agewise/) and on AWS (`ap-south-1`, served through CloudFront). The data and the monthly refresh work on both.
+- Both copies send chat questions to the AWS chat, which asks Google Gemini.

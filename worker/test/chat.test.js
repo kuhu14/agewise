@@ -62,6 +62,7 @@ assert.ok(Number(fake.items.get("spend#d").expires.N) > Date.now() / 1000);
 
 // Lambda handler: method and JSON checks happen before the key is read.
 assert.equal((await handler({ requestContext: { http: { method: "GET" } } })).statusCode, 405);
+assert.equal((await handler({ requestContext: { http: { method: "OPTIONS" } } })).statusCode, 204, "browser preflight succeeds");
 assert.equal((await handler({ requestContext: { http: { method: "POST" } }, body: "{bad" })).statusCode, 400);
 // Bedrock adapter against a fake client: request shape, answer, cost and errors.
 let sent;
