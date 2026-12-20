@@ -11,7 +11,8 @@ Population figures come from the World Bank and refresh automatically every mont
 
 ## What the dashboard shows
 
-- Total likely customers, in India and abroad
+- **Not every wearer is a buyer:** two filters, both on by default, narrow likely wearers to those who can afford it and those who shop online. A funnel shows each step for India and for the other eight countries, and every figure on the page follows the filters
+- Total likely buyers, in India and abroad
 - Likely customers outside India, ranked by country
 - A breakdown by age group for the selected country
 - How the number of women aged 30–64 has changed since 2000
@@ -64,6 +65,19 @@ likely customers = women in the target group × likelihood for that age group ×
 
   National marriage rates stand in for the Indian community's own rate, which no country publishes.
 
+### From wearers to buyers
+
+[site/data/buyer_filters.json](site/data/buyer_filters.json) narrows the likely wearers above:
+
+```
+likely online buyers = likely wearers × share who can afford it × share who shop online (at that age)
+```
+
+- **Can afford it:** the share of likely wearers in households with middle incomes or more. India: 35%, from the PRICE ICE 360 survey 2020-21 (about 31% of people in middle-class households earning ₹5–30 lakh a year, about 4% in richer ones). United States: 94% (6% of Indian Americans live in poverty, Pew Research Center, ACS 2022). United Kingdom: 74% (26% of people in Indian households have low income after housing costs, DWP Households Below Average Income, to March 2024). The other six countries publish no such figure for their Indian community, so their shares (55–89%) are estimates.
+- **Shops online:** [World Bank Global Findex](https://www.worldbank.org/en/publication/globalfindex), share who used a phone or the internet to buy something online in the past year (indicator `fin26b`). The women's figure is the starting point (India 11.4% in 2024; 53.8–79.6% elsewhere, mostly 2021). It is adjusted by age using Findex's 15–24 and 25+ figures, with women 55 and over assumed to shop online less (estimated settings that keep the 25+ average unchanged). With "Can afford it" on, it is also scaled by the richest 60%'s figure, because better-off women shop online more.
+
+With both filters on, India has about 15.3M likely online buyers out of 316M likely wearers, and the other eight countries about 878K out of 1.6M. Findex measures buying anything online, for all adults or women in the country, not only women of Indian origin. The UAE's figure (26% in 2021) is far below the other high-income countries here and may understate online shopping there.
+
 Diaspora sizes and shares of women come from official counts (see Data sources). The wear rates and the three uptake settings are estimates: no public survey measures them, so check them against sales or survey data before using them for real decisions. To model a different product, edit the two JSON files.
 
 **Product name** ([site/data/product.json](site/data/product.json)) names the product in a few places: the summary under the heading, the India and abroad tiles, the chart legend and the method notes. The AI chat uses it too. It is currently set to petticoats. Set `"name"` to `""` (or delete the file) and the whole site uses neutral wording ("likely customers").
@@ -93,6 +107,7 @@ Shares of women for the United States, Canada, Malaysia and New Zealand are esti
 site/
   index.html                 the dashboard (a single page, charts drawn with D3)
   data/age_likelihood.json   likelihood by age group
+  data/buyer_filters.json    who can afford it and who shops online, by country
   data/country_factors.json  diaspora sizes, wedding scores and uptake factors
   data/product.json          optional product name; empty means neutral wording
   data/women_by_age.json     female population by country, year and age group (World Bank)

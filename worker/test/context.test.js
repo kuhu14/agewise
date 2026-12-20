@@ -48,4 +48,21 @@ assert.equal(costUsd({ cache_read_input_tokens: 1e6, output_tokens: 1e6 }), 25.5
 assert.match(text, /United Kingdom: 1\. 55-59 \(\d+\)/);
 assert.match(text, /Canada: 1\. 60-64 \(\d+\)/);
 assert.match(text, /Growth in all women aged 30-64[^\n]*\n1\. [A-Z][^:]+: [+-]\d/);
+// Buyer filters: same figures as the dashboard with both filters on.
+const bf = read("buyer_filters.json");
+const MF = computeModel(w.rows, l, f, bf);
+const tf = (iso) => MF.totals.find((t) => t.iso3 === iso);
+assert.equal(tf("USA").buyers, usa, "wearers unchanged by filters");
+assert.ok(Math.abs(tf("IND").affordable / 1e6 - 111) < 1, `India can afford ~111M, got ${tf("IND").affordable}`);
+assert.ok(Math.abs(tf("IND").online / 1e6 - 15.3) < 0.1, `India online ~15.3M, got ${tf("IND").online}`);
+assert.ok(Math.abs(tf("USA").online / 1e3 - 412) < 2, `USA online ~412K, got ${tf("USA").online}`);
+const abroadOnline = MF.totals.filter((t) => t.iso3 !== "IND").reduce((a, t) => a + t.online, 0);
+assert.ok(Math.abs(abroadOnline / 1e3 - 878) < 3, `abroad online ~878K, got ${abroadOnline}`);
+assert.equal(MF.totals[1].iso3, "USA");
+const textF = buildDataText(MF, w.fetched, prod);
+assert.match(textF, /Three steps: likely wearers .* -> can afford it .* -> likely online buyers/);
+assert.match(textF, /Largest age groups by likely online buyers[^\n]*\n/);
+assert.match(textF, /United Kingdom \| 74 \|/);
+assert.match(textF, /United Arab Emirates \| 55\* \|/);
+console.log(`data block with filters: ~${Math.round(textF.length / 3.5)} tokens`);
 console.log("all checks passed");
