@@ -42,7 +42,15 @@ aws s3 cp site/data/country_factors.json "s3://$BUCKET/data/country_factors.json
 aws s3 cp site/data/product.json "s3://$BUCKET/data/product.json" --region "$REGION" --content-type application/json --cache-control "max-age=3600"
 
 echo "5/5 Loading the population data..."
+# Start from the repo's copy if the bucket has none yet, so the site works even when
+# the World Bank API is down. The refresh then replaces it with fresh figures.
+if ! aws s3api head-object --bucket "$BUCKET" --key data/women_by_age.json --region "$REGION" >/dev/null 2>&1; then
+  aws s3 cp site/data/women_by_age.json "s3://$BUCKET/data/women_by_age.json" --region "$REGION" --content-type application/json --cache-control "max-age=3600"
+fi
 aws lambda invoke --region "$REGION" --function-name "$FN" --cli-read-timeout 310 infra/refresh-result.json >/dev/null
+if grep -q errorMessage infra/refresh-result.json; then
+  echo "The World Bank refresh failed this time; the site keeps its current data and the monthly refresh will try again."
+fi
 cat infra/refresh-result.json; echo; rm -f infra/refresh-result.json
 aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*" >/dev/null
 
