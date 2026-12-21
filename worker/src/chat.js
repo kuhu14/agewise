@@ -26,6 +26,20 @@ export class AiError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
+// Rounds counts the AI copied exactly (110,576,998 or 412291) the way the dashboard shows
+// them (111M, 412K). Numbers under 10,000, decimals and percentages are left alone, so
+// years, ages and shares are unchanged.
+export function roundNumbers(text) {
+  return text.replace(/(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d{5,})(?![\d%]|[.,]\d)/g, (m) => {
+    const n = Number(m.replace(/,/g, ""));
+    if (n < 1e4) return m;
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+    if (n >= 1e8) return Math.round(n / 1e6) + "M";
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+    return Math.round(n / 1e3) + "K";
+  });
+}
+
 let dataCache = null; // { base, text, loadedAt }
 
 async function loadData(base) {
@@ -80,7 +94,7 @@ export async function handleChat({ body, ip, ask, dataBaseUrl, budgetUsd, perVis
   if (result.refused) {
     return reply(200, { answer: "I can't help with that one. Ask me about the dashboard's countries, age groups or trends." });
   }
-  const answer = (result.text || "").trim();
+  const answer = roundNumbers((result.text || "").trim());
   if (!answer) return reply(502, { error: "The AI gave an empty answer. Please try rephrasing." });
   return reply(200, { answer: result.truncated ? `${answer}…` : answer });
 }

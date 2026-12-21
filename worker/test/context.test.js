@@ -66,3 +66,11 @@ assert.match(textF, /United Kingdom \| 74 \|/);
 assert.match(textF, /United Arab Emirates \| 55\* \|/);
 console.log(`data block with filters: ~${Math.round(textF.length / 3.5)} tokens`);
 console.log("all checks passed");
+
+// Exact counts in AI answers are rounded like the dashboard.
+import { roundNumbers } from "../src/chat.js";
+assert.equal(roundNumbers("an estimated 110,576,998 women and 15,340,244 buyers"), "an estimated 111M women and 15.3M buyers");
+assert.equal(roundNumbers("United States with 412,291 (412291)."), "United States with 412K (412K).");
+assert.equal(roundNumbers("In 2025, 9,999 women aged 55-59, 62.9% online, ratio 1.25"), "In 2025, 9,999 women aged 55-59, 62.9% online, ratio 1.25");
+assert.equal(roundNumbers("1,234,567,890 total; 18,000 weddings."), "1.23B total; 18K weddings.");
+console.log("rounding checks passed");
