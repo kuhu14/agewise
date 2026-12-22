@@ -185,7 +185,9 @@ export function buildDataText(M, fetched, product) {
   if (hasF && M.filters.india_price) {
     const ip = M.filters.india_price;
     L.push(`Price setting (India only): the figures use the dashboard's default price of Rs ${ip.default_price_inr}, at which about ${Math.round(100 * M.indiaAfford)}% of households in India can afford it. Visitors can change the price on the page; this data does not show their choice. ${ip.note}`);
-    L.push("Share of households in India that can afford it at other prices: " + [200, 300, 500, 750, 1000, 1500, 2000].map((p) => `Rs ${p} = ${Math.round(100 * affordAtPrice(ip, p))}%`).join(", ") + ". Likely online buyers in India change roughly in proportion.");
+    L.push("Share of households in India that can afford it at other prices: " + [200, 300, 500, 750, 1000, 1500, 2000].map((p) => `Rs ${p} = ${Math.round(100 * affordAtPrice(ip, p))}%`).join(", ") + ".");
+    const ind = M.totals.find((t) => t.iso3 === "IND");
+    if (ind && M.indiaAfford) L.push("Likely online buyers in India at each price (use these exact totals, do not work them out yourself): " + [200, 300, 500, 750, 1000, 1500, 2000].map((p) => `Rs ${p} = ${Math.round(ind.online * affordAtPrice(ip, p) / M.indiaAfford)}`).join(", ") + ". Other countries do not change with the price.");
   }
   if (M.states && M.states.length) {
     L.push("India by state (likely online buyers at the default price, already ranked). India's figure is split by population share (NFHS-5, 2019-21), less for Sikh families (Census 2011, same 30% rule as abroad), the state's share of India's richest households (NFHS-5 wealth index) and women's internet use (NFHS-5: women 15-49 who ever used the internet). Other regional differences in traditional dress (for example the Northeast, Jammu and Kashmir) are not modelled:");

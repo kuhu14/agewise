@@ -89,5 +89,6 @@ assert.ok(Math.abs(stSum - indOnline) < 40, `states add up to India (${stSum} vs
 const textS = buildDataText(MS, w.fetched, prod);
 assert.match(textS, /India by state[^\n]*\n[^\n]*\n1\. Maharashtra \| \d+/);
 assert.match(textS, /Rs 1500 = 9%/);
+assert.match(textS, /buyers in India at each price.*Rs 1500 = 4[01]\d{5}\b/); // ~4.1M, matches the page
 console.log(`data block with states: ~${Math.round(textS.length / 3.5)} tokens`);
 console.log("state checks passed");
