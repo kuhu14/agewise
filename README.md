@@ -14,6 +14,8 @@ Population figures come from the World Bank and refresh automatically every mont
 ## What the dashboard shows
 
 - **Not every wearer is a buyer:** two filters, both on by default, narrow likely wearers to those who can afford it and those who shop online. A funnel shows each step for India and for the other eight countries, and every figure on the page follows the filters. With both off, the page counts likely wearers.
+- **A price setting for India:** enter your price next to "Can afford it" and the share of Indian households that can afford it changes (55% at ₹250, 35% at ₹500, 9% at ₹1,500)
+- **India by state:** likely buyers in each of India's 36 states and union territories
 - Total likely buyers, in India and abroad
 - Likely buyers outside India, ranked by country
 - A breakdown by age group for the selected country, with likely buyers drawn against likely wearers (hover for each step)
@@ -96,6 +98,30 @@ With both filters on, India has about 15.3M likely online buyers out of 316M lik
 
 \* estimate. Findex years are 2021 unless shown.
 
+**Price (India only).** A household can afford the product if the price is at most 1.2% of its monthly income. That setting is an estimate, chosen so that the default price of ₹500 matches the middle-income line of ₹5 lakh a year. The share of households above each yearly income comes from the PRICE ICE 360 survey 2020-21: about 85% above ₹1.25 lakh, 35% above ₹5 lakh and 4% above ₹30 lakh. Shares in between are interpolated: a straight line from zero income, and a Pareto-style curve between the survey points, since incomes thin out quickly towards the top. Both the setting and the survey points are in `india_price` in `buyer_filters.json`.
+
+| Price | Households in India that can afford it | Likely online buyers in India |
+|---|---|---|
+| ₹250 | 55% | 23.9M |
+| ₹500 (default) | 35% | 15.3M |
+| ₹1,500 | 9% | 4.1M |
+
+Abroad the price is a tiny share of income at any realistic level, so it does not change the other countries.
+
+### India by state
+
+[site/data/india_states.json](site/data/india_states.json) splits India's figure across its 36 states and union territories, then scales the results back to India's total. Each state's weight is:
+
+```
+population share × Sikh adjustment × share of India's richest X% of households ÷ X × women's internet use ÷ India's 33.3%
+```
+
+- **Population share, wealth and internet use** all come from NFHS-5 (2019–21). Wealth is the share of the state's people in India's richest 20% and 40% of households; X is the share who can afford it nationally, so a higher price favours richer states. Internet use is the share of women aged 15–49 who have ever used the internet (from the state fact sheets).
+- **Sikh adjustment:** Sikh women count at 30%, as abroad, using Census 2011 shares (Punjab 58%, Chandigarh 8%, Haryana 5%).
+- **Each state is assumed to have India's age profile.** Other regional differences in traditional dress, such as in the Northeast or Jammu and Kashmir, are not modelled. Check the state list against your own sense of where the product sells.
+
+At the default price the top states are Maharashtra (2.1M likely online buyers), Uttar Pradesh (1.9M), Tamil Nadu (1.5M), Kerala (1.3M), Rajasthan (1.0M) and Delhi (0.9M).
+
 **Changing the filters' figures.** Each country's row in `buyer_filters.json` has `afford_share` (0–1), with `afford_estimate` and `afford_source` saying where it comes from, and the Findex percentages (`online_women_pct`, `online_young_pct`, `online_older_pct`, `online_richest60_pct`, `online_all_pct`, `online_year`). `senior_online_index` holds the estimated settings for women 55 and over. If you have your own sales or survey data, replace the estimated `afford_share` values first. Delete the file and the page goes back to counting likely wearers, with the filters hidden.
 
 Diaspora sizes and shares of women come from official counts (see Data sources). The wear rates and the three uptake settings are estimates: no public survey measures them, so check them against sales or survey data before using them for real decisions. To model a different product, edit `age_likelihood.json` and `country_factors.json`; `buyer_filters.json` mostly describes the countries rather than the product, so it usually stays.
@@ -129,6 +155,7 @@ Buyer filters (`buyer_filters.json`; each country also has an `afford_source` fi
 | Can afford it, India | PRICE ICE 360 survey 2020-21, as reported by [ThePrint](https://theprint.in/india/middle-class-set-to-boom-in-india-avg-household-income-to-be-rs-20l-year-by-2047-finds-price-survey/1657450) and [Business Standard](https://business-standard.com/finance/personal-finance/india-s-super-rich-households-will-rise-by-5-times-to-9-1-million-by-2030-123070600278_1.html) |
 | Can afford it, United States | [Pew Research Center](https://www.pewresearch.org/fact-sheet/asian-americans-indians-in-the-u-s/), ACS 2022: 6% of Indian Americans live in poverty |
 | Can afford it, United Kingdom | DWP Households Below Average Income, via [GOV.UK Ethnicity facts and figures](https://www.ethnicity-facts-figures.service.gov.uk/work-pay-and-benefits/pay-and-income/people-in-low-income-households/latest): 26% of people in Indian households have low income after housing costs |
+| India by state | NFHS-5 (2019–21), IIPS and ICF: population and wealth quintiles via the [DHS Program API](https://api.dhsprogram.com/); women's internet use from the [state fact sheets](https://dhsprogram.com/pubs/pdf/OF43/NFHS-5_India_and_State_Factsheet_Compendium_Phase-I.pdf). Sikh shares: Census of India 2011 |
 | Can afford it, other countries | Estimates (no published figure for the Indian community); Canada's draws on [Statistics Canada](https://www150.statcan.gc.ca/n1/pub/89-657-x/89-657-x2025007-eng.htm) |
 
 ## Project layout
@@ -137,7 +164,8 @@ Buyer filters (`buyer_filters.json`; each country also has an `afford_source` fi
 site/
   index.html                 the dashboard (a single page, charts drawn with D3)
   data/age_likelihood.json   likelihood by age group
-  data/buyer_filters.json    who can afford it and who shops online, by country
+  data/buyer_filters.json    who can afford it (with India's price rule) and who shops online, by country
+  data/india_states.json     population, wealth and internet use for India's states (NFHS-5)
   data/country_factors.json  diaspora sizes, wedding scores and uptake factors
   data/product.json          optional product name; empty means neutral wording
   data/women_by_age.json     female population by country, year and age group (World Bank)
@@ -183,7 +211,7 @@ The chat panel sends questions to an AI model through a small proxy in [worker/]
 - **On AWS** the chat uses **Google Gemini** (`gemini-flash-lite-latest`, Google's alias for its current Flash-Lite model, which answers in a few seconds) on Gemini's free tier. If it is busy, rate-limited or slow, the same question goes to `gemini-flash-latest`, which has its own free limits. The data the AI reads includes ready-ranked age groups and growth figures, so the lighter model does not have to work them out. The API key comes from Google AI Studio and is kept in SSM Parameter Store. The free tier costs nothing but limits requests per minute and per day, and Google may use free-tier requests to improve its products.
 - The AWS version can use **Amazon Nova Lite** on Amazon Bedrock instead (deploy with `AiProvider=bedrock`). That needs no API key, because the chat Lambda's IAM role may call the model, and is billed to the AWS account. New AWS accounts can have very low Bedrock daily token quotas; check Service Quotas before switching.
 - **On Cloudflare** the chat uses Claude Opus 5.5 at low effort, with Anthropic's server-side fallback turned on. That needs an Anthropic API key with paid credits (roughly 1–4 US cents a question), kept as a Worker secret.
-- The proxy loads the dashboard's data files and gives the model the same figures the charts use, with instructions to answer only from them. That includes all three steps (likely wearers, can afford it, likely online buyers) by country and age group, and the income and online shopping figures behind them. Questions about customers or the market are answered with likely online buyers unless the visitor asks about wearers or affordability. The AI does not see which filters the visitor has switched on.
+- The proxy loads the dashboard's data files and gives the model the same figures the charts use, with instructions to answer only from them. That includes all three steps (likely wearers, can afford it, likely online buyers) by country and age group, the income and online shopping figures behind them, India's price rule with the share who can afford it at several prices, and India's state ranking. The AI uses the default price of ₹500. Questions about customers or the market are answered with likely online buyers unless the visitor asks about wearers or affordability. The AI does not see which filters the visitor has switched on.
 - Counts in the AI's answers are rounded the way the dashboard shows them (15.3M, 412K), even if the model copies an exact figure.
 - **Daily spend cap:** the proxy adds up the cost of every answer, priced at or above the provider's rates, and stops calling the model once the day's total reaches the budget (default $1.00, resetting at midnight UTC). Each visitor is also limited to 20 questions a day. On AWS the counters are in DynamoDB and exact; on Cloudflare they are in Workers KV, which can lag, so a burst of questions can go slightly over.
 - Browsers can use the chat only from the dashboard's own pages (CORS).
@@ -243,5 +271,5 @@ Then set `CHAT_API_URL` in [site/index.html](site/index.html) to the Worker's ad
 ## Status
 
 - The dashboard is live on AWS (https://d23pe8lsq60j7w.cloudfront.net, `ap-south-1`, served through CloudFront) and on GitHub Pages (https://kuhu14.github.io/agewise/). The data and the monthly refresh work on both.
-- Both copies have the buyer filters (can afford it, shops online), and the AI chat answers from the same three steps.
+- Both copies have the buyer filters (can afford it, shops online), the India price setting and the India state view. The AI chat answers from the same figures.
 - Both copies send chat questions to the AWS chat (https://cmn2s1fr5i.execute-api.ap-south-1.amazonaws.com), which asks Google Gemini.

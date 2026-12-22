@@ -65,6 +65,11 @@ footer{font-size:12px;color:var(--muted)}
 .fstep .bar-fill{background:var(--accent-muted)}
 .fstep.on .bar-fill{background:var(--accent)}
 .fstep.on>span:first-child{font-weight:600}
+.price{display:flex;gap:6px;align-items:center;color:var(--muted)}
+.price input{font:inherit;width:6.5em;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+.states{max-height:none}
+.states.short .bar:nth-child(n+13){display:none}
+.linkbtn{font:inherit;font-size:13px;border:0;background:none;color:var(--accent);cursor:pointer;padding:0;margin-top:8px}
 .tagline{margin:-.35rem 0 .6rem;font-family:var(--serif);font-size:1.15rem;color:var(--accent)}
 </style>
 </head>
@@ -79,9 +84,10 @@ footer{font-size:12px;color:var(--muted)}
 
 <section class="card" id="buyers">
 <h2>Not every wearer is a buyer</h2>
-<p class="muted">Choose who to count. The figures across the page follow your choice. Can afford it: households in the middle income group or richer. Shops online: women who bought something online in the past year (World Bank Global Findex), adjusted for age and income.</p>
+<p class="muted">Choose who to count. The figures across the page follow your choice. Can afford it: in India, households for whom the price is at most 1.2% of monthly income (₹500 matches the middle-income line); abroad, households above the low-income line. Shops online: women who bought something online in the past year (World Bank Global Findex), adjusted for age and income.</p>
 <div class="filters">
 <label><input type="checkbox" id="f-afford" checked> Can afford it</label>
+<span class="price" id="price-wrap"><label for="f-price">at a price in India of ₹</label><input type="number" id="f-price" min="50" max="20000" step="50" value="500" inputmode="numeric"><span id="price-note"></span></span>
 <label><input type="checkbox" id="f-online" checked> Shops online</label>
 </div>
 <div class="grid2" id="funnels"></div>
@@ -115,6 +121,13 @@ footer{font-size:12px;color:var(--muted)}
 <h2>Women aged 30–64 in <span class="sel-name">India</span>, 2000 onward</h2>
 <p class="muted">The core buying ages. All women in the country, not only those of Indian origin. Change the country in the chart above.</p>
 <div class="chart" id="trend-chart"></div>
+</section>
+
+<section class="card" id="states-card" hidden>
+<h2>India by state: <span class="cust-l">likely buyers</span></h2>
+<p class="muted">India's figure split across its states and union territories by population, household wealth and women's internet use (NFHS-5, 2019–21). States with many Sikh families count lower, as abroad. Other regional differences in traditional dress, such as in the Northeast or Jammu and Kashmir, are not modelled.</p>
+<div class="bars states short" id="state-bars"></div>
+<button type="button" class="linkbtn" id="state-more">Show all 36</button>
 </section>
 
 <section class="card" id="ask">
@@ -152,10 +165,12 @@ footer{font-size:12px;color:var(--muted)}
 <li>Other countries: women in each age band × share of the country's women who are of Indian origin × likelihood for that band × the country's uptake factor. The uptake factor is 0.5 (outside India the product is bought mainly for weddings, festivals and other occasions, not everyday use) × a community-mix adjustment (Punjabi and Sikh women, who mostly wear other traditional dress, count at 30%) × a birthplace adjustment (women born outside India count at 60%). The Punjabi/Sikh and born-in-India shares come from censuses; the 0.5, 30% and 60% are estimates.</li>
 <li>Population counts are real World Bank figures, re-fetched on the 1st of each month. Diaspora sizes and shares of women come from official counts (sources in the Assumptions table). Likelihood by age follows the share of women who have ever married (NFHS-5); uptake factors use census shares of Punjabi or Sikh women and of women born in India. Wedding activity scores come from national marriage rates. The wear rates and the three uptake settings are estimates: no public survey measures them, so replace them with your own sales or survey data when you can.</li>
 <li>Buyers: likely wearers × the share who can afford it × the share who shop online at their age. Each step can be switched off at the top of the page. Online shopping shares are World Bank Global Findex survey figures for all adults or women, not for women of Indian origin, and they cover buying anything online, not only clothing.</li>
+<li>Price (India only): a household can afford the product if the price is at most 1.2% of its monthly income. This setting is an estimate, chosen so that the default ₹500 matches the middle-income line (₹5 lakh a year). The share of households above each income comes from the PRICE ICE 360 survey 2020-21 (about 85% above ₹1.25 lakh, 35% above ₹5 lakh, 4% above ₹30 lakh), with shares in between interpolated. Abroad, the price is a tiny share of income at any realistic level, so it does not change the other countries.</li>
+<li>India by state: India's figure is split by each state's share of the population, its share of India's richest households (the richest X%, where X is the share who can afford it nationally) and women's internet use, all from NFHS-5 (2019–21), then scaled back to India's total. States with many Sikh families count lower, by the same 30% rule used abroad (Census 2011). Each state is assumed to have India's age profile.</li>
 <li>Diaspora sizes are spread across age bands in the same proportions as the whole country, which is a simplification: diaspora communities are often younger.</li>
 <li><span id="product-note"></span>To model a different product, change the name in <code>data/product.json</code> (leave it empty to keep the page neutral), change the likelihoods in <code>data/age_likelihood.json</code> and the factors in <code>data/country_factors.json</code>. Regional differences inside India are not modelled.</li>
 </ul></details>
-<footer>Data: World Bank Open Data (CC BY 4.0); diaspora figures from national censuses and India's Ministry of External Affairs; marriage data from NFHS-5 (2019–21); online shopping from the World Bank Global Findex; income from PRICE ICE 360, Pew Research Center and the UK DWP. Wear rates, some income shares and uptake settings are estimates.</footer>
+<footer>Data: World Bank Open Data (CC BY 4.0); diaspora figures from national censuses and India's Ministry of External Affairs; marriage data from NFHS-5 (2019–21); online shopping from the World Bank Global Findex; state figures from NFHS-5 and Census 2011; income from PRICE ICE 360, Pew Research Center and the UK DWP. Wear rates, some income shares and uptake settings are estimates.</footer>
 </main>
 
 <script>
@@ -169,7 +184,7 @@ let M=null,DATA=null;
 // Optional product name from data/product.json. Empty name = neutral wording.
 let P={};
 // Which filters are on. Both on by default: wearing it is not the same as buying it.
-const FLT={afford:true,online:true};
+const FLT={afford:true,online:true,price:500};
 const cust=()=>`${FLT.online?'online ':''}${P.name?P.name+' ':''}${FLT.afford||FLT.online?'buyers':'wearers'}`;
 const Cust=()=>{const c=cust();return c.charAt(0).toUpperCase()+c.slice(1);};
 
@@ -186,6 +201,27 @@ function onlineRates(fl,seniors,rows,affordOn){
     r.set(x.age_band,Math.min(0.97,(fl.online_women_pct/100)*age*rich));});
   return r;
 }
+// India: share of households that can afford the product at a price (₹). A household can
+// afford it if the price is at most a set share of its monthly income; the share of
+// households above each yearly income is interpolated between survey points (straight
+// line from zero income, Pareto-style between the others).
+function affordAtPrice(cfg,price){
+  if(!cfg||!(price>0))return null;
+  const inc=12*price/cfg.max_share_of_monthly_income,pts=cfg.income_points;
+  for(let i=1;i<pts.length;i++){const [a,sa]=pts[i-1],[b,sb]=pts[i];
+    if(inc<=b){if(a===0)return sa+(sb-sa)*inc/b;const t=Math.log(inc/a)/Math.log(b/a);return Math.exp(Math.log(sa)+t*(Math.log(sb)-Math.log(sa)));}}
+  const [b,sb]=pts[pts.length-1];return sb*b/inc;
+}
+// Splits India's figure across states: population, less for Sikh families (as abroad),
+// times the state's share of India's richest X% of households (X = the share who can
+// afford it nationally) and its women's internet use, then scaled to India's total.
+function stateSplit(S,indiaTotal,afford,flt){
+  if(!S||!S.states)return [];
+  const X=100*afford,top=s=>X<=20?s.top20_pct*X/20:X<=40?s.top20_pct+(s.top40_pct-s.top20_pct)*(X-20)/20:s.top40_pct+(100-s.top40_pct)*(X-40)/60;
+  const w=S.states.map(s=>s.population_share*(1-0.7*s.sikh_pct/100)*(flt.afford?top(s)/X:1)*(flt.online?s.internet_women_pct/S.national_internet_women_pct:1));
+  const tot=d3.sum(w)||1;
+  return S.states.map((s,i)=>({...s,value:Math.round(indiaTotal*w[i]/tot)})).sort((a,b)=>b.value-a.value);
+}
 function model(women,likelihood,factors,filters,flt){
   const like=new Map(likelihood.map(r=>[r.age_band,r.likelihood_pct/100]));
   const fac=new Map(factors.map(r=>[r.iso3,r]));
@@ -198,7 +234,8 @@ function model(women,likelihood,factors,filters,flt){
     const f=fac.get(r.iso3)||{},fl=fil.get(r.iso3);
     const share=r.iso3==='IND'?1:Math.min(1,((f.indian_origin_people||0)*(f.female_share_of_indian_origin||0))/totalW.get(r.iso3));
     const io=r.women*share, L=like.get(r.age_band)||0, wear=f.wear_factor||0;
-    const wearers=io*L*wear, affordable=wearers*(fl&&flt.afford?fl.afford_share:1);
+    const as=r.iso3==='IND'&&filters&&filters.india_price?affordAtPrice(filters.india_price,flt.price)??fl.afford_share:fl&&fl.afford_share;
+    const wearers=io*L*wear, affordable=wearers*(fl&&flt.afford?as:1);
     const final=fl&&flt.online?affordable*(rates.get(r.iso3).get(r.age_band)||0):affordable;
     return {...r,indian_origin_women:Math.round(io),wearers:Math.round(wearers),affordable:Math.round(affordable),buyers:Math.round(final)};
   });
@@ -211,7 +248,7 @@ function model(women,likelihood,factors,filters,flt){
 
 // The funnel always shows all three steps (both filters on); the step the page uses is highlighted.
 function renderFunnels(){
-  const F=model(DATA.w.rows,DATA.l,DATA.f,DATA.b,{afford:true,online:true});
+  const F=model(DATA.w.rows,DATA.l,DATA.f,DATA.b,{afford:true,online:true,price:FLT.price});
   const groups=[['India',F.totals.filter(r=>r.iso3==='IND'),'all women'],['The other 8 countries',F.totals.filter(r=>r.iso3!=='IND'),'women of Indian origin']];
   const active=FLT.afford&&FLT.online?2:FLT.afford?1:FLT.online?-1:0;
   $('funnels').replaceChildren(...groups.map(([title,rows,base])=>{
@@ -227,8 +264,19 @@ function renderFunnels(){
     return box;}));
 }
 
+function renderStates(){
+  const card=$('states-card');if(!DATA.s){card.hidden=true;return;}card.hidden=false;
+  const ind=M.totals.find(r=>r.iso3==='IND');
+  const rows=stateSplit(DATA.s,ind.buyers,indiaAfford(),FLT),max=d3.max(rows,r=>r.value)||1;
+  $('state-bars').replaceChildren(...rows.map(r=>{const row=document.createElement('div');row.className='bar';row.title=`${r.state}: ${Math.round(r.population_share*1000)/10}% of India's people; ${r.top40_pct}% in India's richest 40% of households; ${r.internet_women_pct}% of women have used the internet`;
+    const n=document.createElement('span');n.textContent=r.state;const t=document.createElement('div');const f=document.createElement('div');f.className='bar-fill';f.style.width=(100*r.value/max)+'%';t.append(f);
+    const v=document.createElement('span');v.className='num';v.textContent=fmt(r.value);row.append(n,t,v);return row;}));
+}
+const indiaAfford=()=>{const c=DATA.b&&DATA.b.india_price;const i=((DATA.b&&DATA.b.countries)||[]).find(r=>r.iso3==='IND');return (c&&affordAtPrice(c,FLT.price))??(i?i.afford_share:1);};
+
 function renderStatic(){
-  renderFunnels();
+  renderFunnels();renderStates();
+  if(DATA.b&&DATA.b.india_price){$('price-wrap').hidden=!FLT.afford;$('price-note').textContent=` (about ${Math.round(100*indiaAfford())}% of households in India)`;}else $('price-wrap').hidden=true;
   document.querySelectorAll('.cust-l').forEach(e=>e.textContent='likely '+cust());
   const pc=v=>v==null?'—':(Math.round(v*10)/10)+'%';
   $('filters-body').replaceChildren(...((DATA.b&&DATA.b.countries)||[]).map(r=>{const tr=document.createElement('tr');
@@ -394,12 +442,19 @@ function ranking(smallest){
   return `${head} Likely customers by country, latest year:\n${lines.join('\n')}\nIndia, with ${fmt(countryRow('IND').buyers)}, is far larger than all of these together.`;
 }
 function funnelAnswer(isos){
-  const F=model(DATA.w.rows,DATA.l,DATA.f,DATA.b,{afford:true,online:true});
+  const F=model(DATA.w.rows,DATA.l,DATA.f,DATA.b,{afford:true,online:true,price:FLT.price});
   const list=isos.length?isos:['IND','USA','GBR','ARE','CAN','SGP','MYS','AUS','NZL'];
   const fb=iso=>((DATA.b&&DATA.b.countries)||[]).find(r=>r.iso3===iso)||{};
   const lines=list.map(iso=>{const t=F.totals.find(r=>r.iso3===iso),c=fb(iso);
     return `• ${NAMES[iso]}: ${fmt(t.wearers)} likely to wear it → ${fmt(t.affordable)} can afford it (${Math.round(100*(c.afford_share||0))}%${c.afford_estimate?', estimate':''}) → ${fmt(t.buyers)} also shop online (${c.online_women_pct}% of women bought something online, ${c.online_year})`;});
   return `From likely wearers to likely online buyers:\n${lines.join('\n')}\nCan afford it means a household with middle income or more. Online shopping shares are World Bank Global Findex figures, adjusted for age and income. Switch the filters at the top of the page to change which step the figures use.`;
+}
+function stateAnswer(names){
+  if(!DATA.s)return 'The state figures could not be loaded.';
+  const ind=M.totals.find(r=>r.iso3==='IND'),rows=stateSplit(DATA.s,ind.buyers,indiaAfford(),FLT);
+  const pick=names.length?rows.filter(r=>names.includes(r.state)):rows.slice(0,8);
+  const lines=pick.map(r=>`• ${r.state}: ${fmt(r.value)} likely ${cust()} (rank ${rows.indexOf(r)+1} of ${rows.length}; ${r.internet_women_pct}% of women have used the internet, ${r.top40_pct}% of people are in India's richest 40% of households)`);
+  return `${names.length?'':'States with the most likely '+cust()+':\n'}${lines.join('\n')}\nIndia's figure is split by population, household wealth and women's internet use (NFHS-5, 2019–21). Regional differences in dress are only partly modelled.`;
 }
 function overview(){
   const h=M.head;
@@ -411,9 +466,14 @@ function answer(raw){
   const latest=M.head.year;
   if(/forecast|predict|projection|future|next year|in \d+ years|will (be|grow|there)/.test(q)||(year&&year>latest))
     return `The dashboard has no forecasts. Its population figures run from 2000 to ${latest}, the latest year the World Bank reports. Ask how a country has changed since 2000 to see the trend so far.`;
+  const STATE_NAMES=DATA.s?DATA.s.states.map(r=>r.state):[];
+  const st=STATE_NAMES.filter(n=>new RegExp('\\b'+n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(q));
+  if(st.length||/\bstates?\b|which (part|region)s? of india|region|cit(y|ies)/.test(q))return stateAnswer(st);
   if(/afford|income|rich|wealth|prosper|poor|online|e-?commerce|internet|funnel|wear(er|ers)? .*buy|buy.*wear/.test(q))return funnelAnswer(isos);
-  if(/price|cost|revenue|sales (figure|number|data)|profit|margin|brand|competitor|fabric|cotton|size|colou?r/.test(q))
-    return 'That is not in this dashboard. It only estimates how many women are likely to buy, by country and age. It has no prices, sales, brands or product details.';
+  if(/price|cost/.test(q)&&!/revenue|profit|margin/.test(q))
+    return `The dashboard has no prices of its own, but you can set one: change the price next to "Can afford it" at the top. At ₹${FLT.price}, about ${Math.round(100*indiaAfford())}% of households in India can afford it (a household can afford it if the price is at most 1.2% of its monthly income, an estimate). Abroad the price does not change the figures.`;
+  if(/revenue|sales (figure|number|data)|profit|margin|brand|competitor|fabric|cotton|size|colou?r/.test(q))
+    return 'That is not in this dashboard. It only estimates how many women are likely to buy, by country and age. It has no sales, brands or product details.';
   if(/calculat|computed|method|assumption|formula|uptake factor|how (does|do|is|are) (this|it|the estimate|these)|how.*estimat/.test(q))
     return `How the estimate works:\n• India: women in each age group × the likelihood for that age group.\n• Other countries: women of Indian origin in each age group × the likelihood × the country's uptake factor. The uptake factor is 0.5 (outside India the product is bought mainly for weddings, festivals and other occasions, not everyday use) × a community-mix adjustment (Punjabi and Sikh women, who mostly wear other traditional dress, count at 30%) × a birthplace adjustment (women born outside India count at 60%). The Punjabi/Sikh and born-in-India shares come from censuses; the 0.5, 30% and 60% are estimates.\n• Population counts are World Bank figures. Diaspora sizes come from national censuses and India's Ministry of External Affairs. Likelihood by age is built from real marriage data (NFHS-5) times an estimated wear rate. Uptake factors use census shares (Punjabi or Sikh, born in India) with estimated settings. Wedding scores come from national marriage rates and are context only. All are listed in the Assumptions tables.${isos.length===1&&isos[0]!=='IND'?`\n${the(isos[0]).replace(/^t/,'T')}'s uptake factor is ${factorOf(isos[0]).wear_factor}.`:''}`;
   if(/source|where.*(data|figures|numbers)|world bank|refresh|updat|how (old|recent|current)|latest data/.test(q))
@@ -437,7 +497,7 @@ function answer(raw){
 // Address of the AI chat proxy (worker/ in the repo). Leave empty to use only
 // the keyword answers above. The proxy holds the daily spend cap and any API key.
 const CHAT_API_URL='https://cmn2s1fr5i.execute-api.ap-south-1.amazonaws.com';
-const CHAT_PROMPTS=['How many can afford it and buy online in India?','Which country outside India is the biggest market?','Which age group should we target in the UK?','Which countries have the most Indian weddings?','Where is the core age group growing fastest?','Compare the UK and Canada.','How many likely buyers are aged 40–49 in Malaysia?'];
+const CHAT_PROMPTS=['How many can afford it and buy online in India?','Which Indian states have the most online buyers?','Which country outside India is the biggest market?','Which age group should we target in the UK?','Which countries have the most Indian weddings?','Where is the core age group growing fastest?','Compare the UK and Canada.','How many likely buyers are aged 40–49 in Malaysia?'];
 function initChat(){
   const log=$('chat-log'),input=$('chat-input'),send=$('chat-send'),form=$('chat-form');
   const intro=document.createElement('p');intro.className='muted';intro.textContent='Try one of the questions below, or type your own.';log.append(intro);
@@ -478,13 +538,17 @@ function initChat(){
 
 const optional=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
 Promise.all([...['data/women_by_age.json','data/age_likelihood.json','data/country_factors.json'].map(u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(u);return r.json();})),
-  optional('data/product.json'),optional('data/buyer_filters.json')])
-.then(([w,l,f,p,b])=>{
+  optional('data/product.json'),optional('data/buyer_filters.json'),optional('data/india_states.json')])
+.then(([w,l,f,p,b,st])=>{
   P=p&&typeof p.name==='string'?p:{};
-  DATA={w,l,f,b};
+  DATA={w,l,f,b,s:st};
+  if(b&&b.india_price){FLT.price=b.india_price.default_price_inr;$('f-price').value=FLT.price;}
   if(!b){FLT.afford=FLT.online=false;$('buyers').hidden=true;}
   M=model(w.rows,l,f,b,FLT);
-  ['afford','online'].forEach(k=>$('f-'+k).addEventListener('change',e=>{FLT[k]=e.target.checked;M=model(w.rows,l,f,b,FLT);renderStatic();renderSelected();}));
+  const redo=()=>{M=model(w.rows,l,f,b,FLT);renderStatic();renderSelected();};
+  ['afford','online'].forEach(k=>$('f-'+k).addEventListener('change',e=>{FLT[k]=e.target.checked;redo();}));
+  let pt;$('f-price').addEventListener('input',e=>{const v=+e.target.value;if(v>=10&&v<=100000){clearTimeout(pt);pt=setTimeout(()=>{FLT.price=v;redo();},250);}});
+  $('state-more').addEventListener('click',e=>{const sb=$('state-bars');const short=sb.classList.toggle('short');e.target.textContent=short?'Show all 36':'Show fewer';});
   $('t-fetched').textContent=w.fetched?new Date(w.fetched).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'—';
   renderStatic();renderSelected();initChat();
   $('country-select').addEventListener('change',e=>{state.iso3=e.target.value;renderSelected();});

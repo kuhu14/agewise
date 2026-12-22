@@ -27,7 +27,36 @@ function onlineRates(fl, seniors, rows) {
   return rates;
 }
 
-export function computeModel(women, likelihood, factors, filters) {
+// India: share of households that can afford the product at a price, as in the
+// dashboard's affordAtPrice (straight line from zero income, Pareto-style between points).
+export function affordAtPrice(cfg, price) {
+  if (!cfg || !(price > 0)) return null;
+  const inc = (12 * price) / cfg.max_share_of_monthly_income, pts = cfg.income_points;
+  for (let i = 1; i < pts.length; i++) {
+    const [a, sa] = pts[i - 1], [b, sb] = pts[i];
+    if (inc <= b) {
+      if (a === 0) return sa + ((sb - sa) * inc) / b;
+      const t = Math.log(inc / a) / Math.log(b / a);
+      return Math.exp(Math.log(sa) + t * (Math.log(sb) - Math.log(sa)));
+    }
+  }
+  const [b, sb] = pts[pts.length - 1];
+  return (sb * b) / inc;
+}
+
+// Splits India's figure across states, as in the dashboard's stateSplit (both filters on).
+export function stateSplit(S, indiaTotal, afford) {
+  if (!S || !S.states) return [];
+  const X = 100 * afford;
+  const top = (s) => X <= 20 ? (s.top20_pct * X) / 20
+    : X <= 40 ? s.top20_pct + ((s.top40_pct - s.top20_pct) * (X - 20)) / 20
+    : s.top40_pct + ((100 - s.top40_pct) * (X - 40)) / 60;
+  const w = S.states.map((s) => s.population_share * (1 - (0.7 * s.sikh_pct) / 100) * (top(s) / X) * (s.internet_women_pct / S.national_internet_women_pct));
+  const tot = w.reduce((a, x) => a + x, 0) || 1;
+  return S.states.map((s, i) => ({ ...s, value: Math.round((indiaTotal * w[i]) / tot) })).sort((a, b) => b.value - a.value);
+}
+
+export function computeModel(women, likelihood, factors, filters, states) {
   const like = new Map(likelihood.map((r) => [r.age_band, r.likelihood_pct / 100]));
   const fac = new Map(factors.map((r) => [r.iso3, r]));
   const latest = new Map();
@@ -48,7 +77,9 @@ export function computeModel(women, likelihood, factors, filters) {
       : Math.min(1, ((f.indian_origin_people || 0) * (f.female_share_of_indian_origin || 0)) / totalW.get(r.iso3));
     const base = r.women * share;
     const wearers = base * (like.get(r.age_band) || 0) * (f.wear_factor || 0);
-    const affordable = fl ? wearers * fl.afford_share : wearers;
+    const price = filters && filters.india_price;
+    const affShare = r.iso3 === "IND" && price ? affordAtPrice(price, price.default_price_inr) ?? (fl && fl.afford_share) : fl && fl.afford_share;
+    const affordable = fl ? wearers * affShare : wearers;
     const online = fl ? affordable * (rates.get(r.iso3).get(r.age_band) || 0) : affordable;
     return {
       iso3: r.iso3, year: r.year, age_band: r.age_band, band_start: r.band_start,
@@ -71,7 +102,11 @@ export function computeModel(women, likelihood, factors, filters) {
     const m = trend.get(r.iso3);
     m.set(r.year, (m.get(r.year) || 0) + r.women);
   }
-  return { bands, totals, trend, factors, likelihood, filters: filters || null };
+  const india = totals.find((t) => t.iso3 === "IND");
+  const ip = filters && filters.india_price;
+  const indiaAfford = ip ? affordAtPrice(ip, ip.default_price_inr) : ((filters && filters.countries) || []).find((c) => c.iso3 === "IND")?.afford_share;
+  const stateRows = filters && states && india && indiaAfford ? stateSplit(states, india.online, indiaAfford) : [];
+  return { bands, totals, trend, factors, likelihood, filters: filters || null, states: stateRows, indiaAfford };
 }
 
 // A compact, stable text block (same input -> same bytes, so it caches well).
@@ -147,6 +182,16 @@ export function buildDataText(M, fetched, product) {
   for (const f of M.factors) {
     L.push(`${f.country} | ${f.indian_origin_people ?? "all women counted"} | ${f.female_share_of_indian_origin ?? "-"} | ${f.punjabi_sikh_share ?? "-"} | ${f.born_in_india_share ?? "-"} | ${f.wear_factor} | ${f.wedding_score} | ${f.weddings_per_year ?? "-"} | ${f.note} | ${f.source || "-"} | ${f.uptake_source || "-"} | ${f.wedding_source || "-"}`);
   }
+  if (hasF && M.filters.india_price) {
+    const ip = M.filters.india_price;
+    L.push(`Price setting (India only): the figures use the dashboard's default price of Rs ${ip.default_price_inr}, at which about ${Math.round(100 * M.indiaAfford)}% of households in India can afford it. Visitors can change the price on the page; this data does not show their choice. ${ip.note}`);
+    L.push("Share of households in India that can afford it at other prices: " + [200, 300, 500, 750, 1000, 1500, 2000].map((p) => `Rs ${p} = ${Math.round(100 * affordAtPrice(ip, p))}%`).join(", ") + ". Likely online buyers in India change roughly in proportion.");
+  }
+  if (M.states && M.states.length) {
+    L.push("India by state (likely online buyers at the default price, already ranked). India's figure is split by population share (NFHS-5, 2019-21), less for Sikh families (Census 2011, same 30% rule as abroad), the state's share of India's richest households (NFHS-5 wealth index) and women's internet use (NFHS-5: women 15-49 who ever used the internet). Other regional differences in traditional dress (for example the Northeast, Jammu and Kashmir) are not modelled:");
+    L.push("rank. state | likely online buyers | share of India's people % | women ever used internet % | people in India's richest 40% of households %");
+    M.states.forEach((r, i) => L.push(`${i + 1}. ${r.state} | ${r.value} | ${Math.round(r.population_share * 1000) / 10} | ${r.internet_women_pct} | ${r.top40_pct}`));
+  }
   if (hasF) {
     L.push("Who can afford it and who shops online. Can afford it = share of likely wearers in households with middle incomes or more (* = estimate). Shops online = World Bank Global Findex, % who bought something online in the past year; the women's figure is adjusted by age (15-24 vs 25+; women 55+ assumed to shop online less, estimated) and scaled by the richest-60% figure for women who can afford it. Findex covers all adults or women in the country, not only women of Indian origin, and buying anything online.");
     L.push("country | can afford it % | income source | women buying online % (year) | ages 15-24 % | ages 25+ % | richest 60% %");
@@ -168,8 +213,8 @@ How the estimate works:
 
 How to answer:
 - Use only the data below. Work out sums, shares and changes from it when asked. If the data cannot answer the question, say so plainly and say what it can answer.
-- "Can afford it" is about household income, not a price: there are no prices in the data.
-- There are no forecasts, prices, sales, brands or product details in the data. Do not invent them. If asked about the future, explain that the figures stop at the latest year shown.
+- "Can afford it" is about household income at a price. The data has the dashboard's price rule for India and the share who can afford it at several prices; there are no sales, revenue or competitor prices.
+- There are no forecasts, sales, brands or product details in the data. Do not invent them. If asked about the future, explain that the figures stop at the latest year shown.
 - When a figure is an estimate, say so briefly.
 - Keep answers short: usually 2-6 sentences, or a few lines starting with "• " for lists. Plain text only: no markdown headings, tables, bold or links. Always round counts of people, never copy them exactly: write 412K, not 412,291; 15.3M, not 15,340,244; 111M, not 110,576,998.
 - Readers are business users, not statisticians. Use plain words.

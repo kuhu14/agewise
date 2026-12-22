@@ -74,3 +74,20 @@ assert.equal(roundNumbers("United States with 412,291 (412291)."), "United State
 assert.equal(roundNumbers("In 2025, 9,999 women aged 55-59, 62.9% online, ratio 1.25"), "In 2025, 9,999 women aged 55-59, 62.9% online, ratio 1.25");
 assert.equal(roundNumbers("1,234,567,890 total; 18,000 weddings."), "1.23B total; 18K weddings.");
 console.log("rounding checks passed");
+
+// Price setting and India by state: same figures as the dashboard.
+import { affordAtPrice } from "../src/context.js";
+const ip = bf.india_price;
+assert.ok(Math.abs(affordAtPrice(ip, 500) - 0.35) < 1e-9, "default price is the middle-income line");
+assert.ok(Math.abs(affordAtPrice(ip, 250) - 0.545) < 0.01, `Rs 250 ~55%, got ${affordAtPrice(ip, 250)}`);
+assert.ok(Math.abs(affordAtPrice(ip, 1500) - 0.093) < 0.01, `Rs 1500 ~9%, got ${affordAtPrice(ip, 1500)}`);
+const MS = computeModel(w.rows, l, f, bf, read("india_states.json"));
+assert.equal(MS.states.length, 36);
+assert.equal(MS.states[0].state, "Maharashtra");
+const stSum = MS.states.reduce((a, r) => a + r.value, 0), indOnline = MS.totals.find((t) => t.iso3 === "IND").online;
+assert.ok(Math.abs(stSum - indOnline) < 40, `states add up to India (${stSum} vs ${indOnline})`);
+const textS = buildDataText(MS, w.fetched, prod);
+assert.match(textS, /India by state[^\n]*\n[^\n]*\n1\. Maharashtra \| \d+/);
+assert.match(textS, /Rs 1500 = 9%/);
+console.log(`data block with states: ~${Math.round(textS.length / 3.5)} tokens`);
+console.log("state checks passed");

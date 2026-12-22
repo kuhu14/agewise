@@ -50,6 +50,7 @@ aws s3 cp site/data/age_likelihood.json "s3://$BUCKET/data/age_likelihood.json" 
 aws s3 cp site/data/country_factors.json "s3://$BUCKET/data/country_factors.json" --region "$REGION" --content-type application/json --cache-control "max-age=3600"
 aws s3 cp site/data/product.json "s3://$BUCKET/data/product.json" --region "$REGION" --content-type application/json --cache-control "max-age=3600"
 aws s3 cp site/data/buyer_filters.json "s3://$BUCKET/data/buyer_filters.json" --region "$REGION" --content-type application/json --cache-control "max-age=3600"
+aws s3 cp site/data/india_states.json "s3://$BUCKET/data/india_states.json" --region "$REGION" --content-type application/json --cache-control "max-age=3600"
 
 echo "5/5 Loading the population data..."
 # Start from the repo's copy if the bucket has none yet, so the site works even when

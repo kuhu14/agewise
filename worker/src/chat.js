@@ -50,12 +50,13 @@ async function loadData(base) {
     if (!r.ok) throw new Error(`Could not load ${p}: HTTP ${r.status}`);
     return r.json();
   };
-  const [w, l, f, product, filters] = await Promise.all([
+  const [w, l, f, product, filters, states] = await Promise.all([
     get("data/women_by_age.json"), get("data/age_likelihood.json"), get("data/country_factors.json"),
     get("data/product.json").catch(() => null), // optional: no file means neutral wording
     get("data/buyer_filters.json").catch(() => null), // optional: no file means wearers only
+    get("data/india_states.json").catch(() => null), // optional: no file means no state split
   ]);
-  const text = buildDataText(computeModel(w.rows, l, f, filters), w.fetched, product);
+  const text = buildDataText(computeModel(w.rows, l, f, filters, states), w.fetched, product);
   dataCache = { base, text, loadedAt: Date.now() };
   return text;
 }

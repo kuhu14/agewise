@@ -3,6 +3,12 @@
   "online_source": "World Bank Global Findex (2021; 2024 for India and Malaysia)",
   "senior_online_index": {"55-59": 0.85, "60-64": 0.85, "65-69": 0.65, "70-74": 0.65, "75-79": 0.4, "80+": 0.4},
   "senior_online_note": "Estimate: women 55 and over shop online less than younger women. Findex reports only 15-24 and 25+, so these settings spread the 25+ figure across age groups and keep its average unchanged.",
+  "india_price": {
+    "default_price_inr": 500,
+    "max_share_of_monthly_income": 0.012,
+    "income_points": [[0, 1.0], [125000, 0.85], [500000, 0.35], [3000000, 0.04]],
+    "note": "India only. A household can afford the product if the price is at most 1.2% of its monthly income (estimate, set so that the default price of ₹500 matches the middle-income line of ₹5 lakh a year). The share of households above each yearly income comes from PRICE ICE 360 2020-21: about 85% earn more than ₹1.25 lakh (destitute households, 45.2M, are about 15%), about 35% more than ₹5 lakh and about 4% more than ₹30 lakh; shares in between are interpolated. Abroad the price is a very small share of income at any realistic level, so the price setting does not change the other countries."
+  },
   "countries": [
     {"iso3": "IND", "afford_share": 0.35, "afford_estimate": false, "afford_source": "PRICE ICE 360 survey 2020-21: about 31% of people live in middle-class households (₹5-30 lakh a year) and about 4% in rich households (over ₹30 lakh)", "online_year": 2024, "online_all_pct": 16.2, "online_women_pct": 11.4, "online_young_pct": 25.9, "online_older_pct": 12.6, "online_richest60_pct": 23.3},
     {"iso3": "USA", "afford_share": 0.94, "afford_estimate": false, "afford_source": "Pew Research Center (ACS 2022): 6% of Indian Americans live in poverty", "online_year": 2021, "online_all_pct": 74.7, "online_women_pct": 77.7, "online_young_pct": 83.8, "online_older_pct": 73.1, "online_richest60_pct": 82.9},
